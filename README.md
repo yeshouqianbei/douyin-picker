@@ -1,20 +1,27 @@
-# 拾影 · 抖音图文视频提取
+# 拾影 · 抖音图文与视频提取
 
-粘贴抖音分享链接或整段分享文案，点击「提取」。支持公开视频预览、视频与封面下载、图文逐张保存、整组下载 ZIP、文案复制和本机提取记录。界面适配手机与电脑。
+复制抖音的公开作品分享链接或整段分享文案，即可下载视频、封面与图片，也可以复制作品文案。两个版本都可独立使用，无需自建服务器。提取新作品时，设备需要联网访问抖音。
 
-前端为原生 HTML、CSS 和 JavaScript，后端使用 Node.js 内置模块。无需安装第三方依赖、提供账号 Cookie、申请 API 密钥或配置数据库。只读取抖音公开分享页提供的数据，保留平台返回的媒体版本，视频可能带水印。请仅下载你本人创作或有权保存的作品。
+## [下载 v1.0.0](https://github.com/yeshouqianbei/douyin-picker/releases/tag/v1.0.0)
 
-## 手机和电脑使用同一个网址
+| 平台 | 下载文件 | 如何使用 |
+| --- | --- | --- |
+| **Windows** | [Shiying-Windows-v1.0.0.zip](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.0.0/Shiying-Windows-v1.0.0.zip) | 需要 [Node.js](https://nodejs.org/) 22.13 或更高版本。解压后双击 `start-windows.cmd`，在浏览器中使用。 |
+| **Android** | [Shiying-Android-v1.0.0.apk](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.0.0/Shiying-Android-v1.0.0.apk) | 适用于 Android 10 及以上。安装 APK 后打开「拾影」，粘贴链接或从系统分享菜单发送给拾影。 |
 
-**电脑关机后也能用**　将仓库连接到 [Render](https://dashboard.render.com/)，选择 New → Blueprint。使用仓库根目录的 `render.yaml`，核对免费方案和权限后部署。完成后，把 Render 服务页显示的 HTTPS 网址分别加入手机和电脑书签。也可以将它添加到手机主屏幕。网址默认可以被知道地址的人访问，使用量会占用你的服务额度。详见下方部署说明。
+Windows 可将多张图片打包为 ZIP。Android 通过系统下载管理器逐张保存，可在手机的「下载」目录查看。提取记录保留在各自设备上，不会跨设备同步。
 
-**家庭 Wi-Fi 临时使用**　电脑安装 Node.js 22.13 或更新版本，解压完整项目后双击 `start-mobile.cmd`，其他系统运行 `npm run mobile`。手机接入同一个可信网络，用浏览器输入电脑窗口显示的网址，包含端口和最后的随机路径。打开期间电脑须保持运行，按 Ctrl+C 关闭共享。重新启动后需要使用新地址。局域网使用 HTTP，路径仅用于区分本次会话，无法替代账户验证。请勿在公共 Wi-Fi 上启用，勿转发链接。
+请只保存本人创作或获准下载的内容。私密、已删除、限制下载或需要登录的作品可能无法提取。媒体保留平台提供的版本，视频可能带水印。
 
-若手机打不开，请检查是否在同一局域网。访客网络、校园网设备隔离或电脑防火墙可能阻止互访，可改用上面的 HTTPS 部署。局域网 HTTP 页面若无法读取剪贴板，可长按输入框粘贴。
+## Android
 
-**直接双击 HTML 只能预览外观。** 网站提取功能需要后端运行。提取记录保存在各自浏览器中，手机和电脑之间不会同步。
+安卓应用直接访问抖音的公开分享页，无需电脑开机。仅申请网络权限。已检查 APK 签名、字节码结构和离线样本，尚未进行手机实机安装和联网验证。详见 [Android 源码与构建说明](Android/README.md)。
 
-## 只在电脑上打开
+## Windows
+
+桌面版的 `server.js`、`lib/` 和 `public/` 保留在仓库根目录，方便直接启动。使用 Node.js 内置模块，无需安装第三方依赖或填写 API 密钥。
+
+### 本机启动
 
 安装 [Node.js](https://nodejs.org/) 22.13 或更高版本，推荐使用仍受支持的 LTS 版本。
 
@@ -27,28 +34,21 @@ npm start
 
 打开 [http://127.0.0.1:3000](http://127.0.0.1:3000)。直接双击 `public/index.html` 无法使用提取服务。
 
-## 上传到 GitHub
+### 可选的局域网访问
 
-1. 解压源码包，在 GitHub 新建空仓库。
-2. 将解压后的**文件和文件夹**提交到仓库根目录。根目录应能直接看到 `package.json`、`server.js`、`public/` 和 `render.yaml`。请勿只上传 ZIP。
-3. 想保留隐藏的 `.github` 工作流和忽略规则，建议使用 GitHub Desktop 或在解压目录中运行以下命令。先将 `USERNAME/REPOSITORY` 替换成你自己的用户名和仓库名。
+**家庭 Wi-Fi 临时使用**　电脑安装 Node.js 22.13 或更新版本，解压完整项目后双击 `start-mobile.cmd`，其他系统运行 `npm run mobile`。手机接入同一个可信网络，用浏览器输入电脑窗口显示的网址，包含端口和最后的随机路径。打开期间电脑须保持运行，按 Ctrl+C 关闭共享。重新启动后需要使用新地址。局域网使用 HTTP，路径仅用于区分本次会话，无法替代账户验证。请勿在公共 Wi-Fi 上启用，勿转发链接。
 
-```sh
-git init
-git add .
-git commit -m "Add Shiying Douyin downloader"
-git branch -M main
-git remote add origin https://github.com/USERNAME/REPOSITORY.git
-git push -u origin main
-```
+若手机打不开，请检查是否在同一局域网。访客网络、校园网设备隔离或电脑防火墙可能阻止互访，可改用独立的 Android 版。局域网 HTTP 页面若无法读取剪贴板，可长按输入框粘贴。
 
-## 从仓库部署完整网站
+**直接双击 HTML 只能预览外观。** 网站提取功能需要后端运行。提取记录保存在各自浏览器中，手机和电脑之间不会同步。
+
+## 可选的网页部署
 
 [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) 只能托管静态页面。提取接口与媒体流需要 Node.js 运行环境。以下方案任选一种。
 
 ### Render
 
-在 [Render 控制台](https://dashboard.render.com/) 新建 Blueprint，连接刚才的 GitHub 仓库，选择分支并检查根目录的 [render.yaml](./render.yaml)。确认方案和费用后再创建服务。部署完成后打开生成的 HTTPS 地址。也可以按 [Render 的 Node.js 部署说明](https://render.com/docs/deploy-node-express-app) 手动创建 Web Service。
+在 [Render 控制台](https://dashboard.render.com/) 新建 Blueprint，连接本仓库，选择分支并检查根目录的 [render.yaml](./render.yaml)。确认方案和费用后再创建服务。部署完成后打开生成的 HTTPS 地址。也可以按 [Render 的 Node.js 部署说明](https://render.com/docs/deploy-node-express-app) 手动创建 Web Service。
 
 | 配置 | 值 |
 | --- | --- |

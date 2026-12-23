@@ -1,0 +1,9 @@
+/build/
+*.apk
+*.dex
+*.pk8
+*.der
+*.jks
+*.keystore
+*.zip
+__pycache__/
