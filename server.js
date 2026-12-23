@@ -78,7 +78,7 @@ export function makeServer(prefix = '') {
         const token = randomUUID()
         if (cache.size >= 256) cache.delete(cache.keys().next().value)
         cache.set(token, { post, expires: Date.now() + 1200000 })
-        return json(200, { id, type, author, caption, count: images.length, hasCover: !!cover.length, token })
+        return json(200, { id, type, author, caption, positions: post.positions, warning: post.warning, count: images.length, hasCover: !!cover.length, token })
       }
       const match = path.match(/^\/api\/media\/([a-f0-9-]{36})\/(video|cover|\d{1,3})$/)
       if (match && req.method === 'GET') {
@@ -95,7 +95,7 @@ export function makeServer(prefix = '') {
         out.on('close', () => controller.abort())
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(600000)])
         const { res, ext, mime } = await openMedia(urls, video, range, signal)
-        const suffix = video ? '' : '-' + (slot === 'cover' ? 'cover' : String(+slot + 1).padStart(2, '0'))
+        const suffix = video ? '' : '-' + (slot === 'cover' ? 'cover' : String(post.positions[Number(slot)]).padStart(2, '0'))
         const mode = url.searchParams.has('download') ? 'attachment' : 'inline'
         const headers = {
           'Content-Type': mime,

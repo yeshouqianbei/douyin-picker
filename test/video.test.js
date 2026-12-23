@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
-import { extract, openMedia } from '../lib/douyin.js'
+import { extract, openMedia, shareLink } from '../lib/douyin.js'
 
 const id = '7400000000000000001'
 const link = 'https://www.douyin.com/video/' + id
@@ -17,8 +17,53 @@ const script = readFileSync(new URL('../Android/assets/app.js', import.meta.url)
 
 function android(Phone = {}) {
   const functions = script.slice(script.indexOf('const mobile ='), script.indexOf('function render('))
-  return runInNewContext(functions + '\n;({ extract, resolvePost, enqueue })', { URL, Phone })
+  return runInNewContext(functions + '\n;({ shareLink, extract, resolvePost, enqueue, waitForSave })', { URL, Phone, setTimeout })
 }
+
+test('双端识别长分享文案、Markdown 短链和带转义符的网址', () => {
+  const short = 'https://v.douyin.com/Test-123/'
+  for (const parse of [shareLink, android().shareLink]) {
+    assert.equal(parse('3.05 ' + '文案image'.repeat(90) + ' ['+short+']('+short+') 复制链接').short.href, short)
+    assert.equal(parse('复制 https\\://v.douyin.com/Test-123/').short.href, short)
+    assert.deepEqual({ ...parse('https://www.iesdouyin.com/share/slides/' + id + '/') }, { type:'note', id })
+  }
+})
+
+test('双端跳过空图，保留原序号，封面与图集分开，拒绝把背景音频当视频', () => {
+  const images = [{url_list:[]}, {url_list:[photo]}, {download_url_list:[photo+'?third']}]
+  const background = { play_addr: { uri:'https://a.douyinstatic.com/song.mp3' }, cover:[photo+'?cover'] }
+  for (const parse of [extract, android().extract]) {
+    const p = parse(page({ images, video:background }), id)
+    assert.deepEqual([...p.positions],[2,3])
+    assert.deepEqual(Array.from(p.images, a=>a[0]),[photo,photo+'?third'])
+    assert.deepEqual([...p.cover],[photo+'?cover'])
+    assert.match(p.warning,/第 1 张/)
+    assert.equal(p.video.length,0)
+    assert.throws(()=>parse(page({ images:[{}],video:background }), id),/图集/)
+    const full=parse(page({ images, image_infos:[{display_image:[photo+'?first']},{},{}] }),id)
+    assert.deepEqual([...full.positions],[1,2,3])
+    assert.equal(full.warning,'')
+  }
+})
+
+test('安卓在播放线路不可用时检查备用线路，仍只接受受信源', () => {
+  const players=[]
+  const app=android({readShare:()=>page({}),videoLocation(url) {
+    players.push(url)
+    return players.length===1 ? '' : cdn
+  }})
+  assert.equal(app.resolvePost(link).video[0],cdn)
+  assert.deepEqual(players,[player,player.replace('line=0','line=1')])
+})
+
+test('安卓等待相册写入完成并报告下载失败', async () => {
+  const states=['保存中 51%', 'done', 'error:文件传输不完整']
+  const app=android({saveStatus:()=>states.shift()})
+  const progress=[]
+  await app.waitForSave('task',s=>progress.push(s))
+  assert.deepEqual(progress,['保存中 51%'])
+  await assert.rejects(app.waitForSave('task',()=>{}),/文件传输不完整/)
+})
 
 test('双端只使用同一媒体 ID 的普通播放地址，保留清晰度、线路和封面', () => {
   for (const parse of [extract, android().extract]) {
@@ -50,14 +95,15 @@ test('安卓预览和保存使用同一个已检查的 CDN 地址，图集跳过
   const app = android({
     readShare: () => html,
     videoLocation(url) { players.push(url); return cdn },
-    saveFile(url, name) { saves.push({url, name}); return 'ok' }
+    saveFile(url, name, alternatives) { saves.push({url, name, alternatives}); return 'ok' }
   })
   const post = app.resolvePost(link)
   assert.equal(post.video[0], cdn)
-  assert.equal(app.enqueue(post, post.video, 0, true), true)
+  assert.ok(app.enqueue(post, post.video, 0, true))
+  assert.deepEqual(saves[0].alternatives.split('\n'), [player, player.replace('line=0','line=1')])
   html = page({ images: [{url_list: [photo]}] })
   const note = app.resolvePost(link)
-  assert.equal(app.enqueue(note, note.images[0], 1), true)
+  assert.ok(app.enqueue(note, note.images[0], 1))
   assert.deepEqual(players, [player])
   assert.deepEqual(saves.map(x => x.url), [cdn, photo])
   assert.match(saves[0].name, /\.mp4$/)

@@ -1,0 +1,139 @@
+package cn.shiying.picker;
+
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.function.Consumer;
+import java.util.regex.Pattern;
+
+/** HTTP and stream checks shared by the phone and the JVM smoke test. */
+final class Transfer {
+    private static final String AGENT = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
+    private static final String PAGE = "https://(?:(?:www\\.)?iesdouyin\\.com/share/(?:video|note)/[0-9]{15,21}/|v\\.douyin\\.com/[a-zA-Z0-9_-]{3,80}/?)";
+    static final String PLAYER = "https://aweme\\.snssdk\\.com/aweme/v1/play/\\?video_id=[a-zA-Z0-9_-]{3,128}(?:&ratio=[0-9]{3,4}p)?(?:&line=[0-9]{1,2})?";
+    private static final Pattern MARKED = Pattern.compile("(?i)/(playwm|watermark)(/|$)");
+    private static final Map<String,String> EXT = new HashMap<>();
+    static {
+        for (String ext : new String[]{"png","webp","gif","avif"}) EXT.put("image/"+ext,ext);
+        EXT.put("image/jpeg","jpg");
+        EXT.put("video/mp4","mp4");
+    }
+
+    static boolean allowed(String value, boolean video) {
+        if (value == null || value.length() > 8192 || !value.startsWith("https://")) return false;
+        try {
+            URI u = URI.create(value);
+            String h = u.getHost();
+            if (h == null || u.getRawUserInfo()!=null || u.getPort()!=-1 || u.getRawFragment()!=null) return false;
+            if (!video) return h.matches("[a-zA-Z0-9.-]+\\.(douyinpic|douyinvod|douyinstatic|byteimg|bytedance|zjcdn|ibytedtos|douyin)\\.com");
+            if (!h.endsWith(".douyinvod.com") || MARKED.matcher(u.getPath()).find()) return false;
+            if (u.getQuery()!=null) for (String s : u.getQuery().split("&")) {
+                String[] kv = s.split("=",2);
+                if (kv[0].matches("(?i)wm|(?:is_?|with_?)?watermark") &&
+                    (kv.length<2 || !kv[1].matches("(?i)0|false"))) return false;
+            }
+            return true;
+        } catch (IllegalArgumentException bad) { return false; }
+    }
+
+    private static HttpURLConnection open(String url, boolean media) throws IOException {
+        HttpURLConnection c = (HttpURLConnection)new URL(url).openConnection();
+        c.setInstanceFollowRedirects(false);
+        c.setUseCaches(false);
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(20000);
+        c.setRequestProperty("User-Agent",AGENT);
+        c.setRequestProperty("Accept-Language","zh-CN,zh;q=0.9");
+        c.setRequestProperty("Accept-Encoding","identity");
+        if (media) c.setRequestProperty("Referer","https://www.iesdouyin.com/");
+        return c;
+    }
+
+    static String read(String url, boolean player) throws IOException {
+        if (!url.matches(player ? PLAYER : PAGE)) throw new IOException("地址不受支持");
+        HttpURLConnection c = open(url, player);
+        try {
+            int status = c.getResponseCode();
+            if (status>=300 && status<400) {
+                String next = c.getHeaderField("Location");
+                if (next == null || (player && !allowed(next,true))) throw new IOException("播放地址不可用");
+                return next;
+            }
+            if (player || status!=200) throw new IOException("HTTP "+status);
+            try (InputStream in=c.getInputStream(); ByteArrayOutputStream out=new ByteArrayOutputStream()) {
+                copy(in,out,-1,5*1024*1024,s -> {});
+                return out.toString("UTF-8");
+            }
+        } finally { c.disconnect(); }
+    }
+
+    interface Destination {
+        void save(String mime,String extension,InputStream in,long size) throws IOException;
+    }
+    static final class StorageError extends IOException {
+        StorageError() { super("无法写入系统相册，请检查剩余空间后重试"); }
+    }
+
+    static void download(String[] choices, boolean video, Destination dest, Consumer<String> report) throws IOException {
+        IOException last = new IOException("没有可用的地址");
+        for (int i=0;i<choices.length;i++) {
+            if (i>0) report.accept("正在重试（"+(i+1)+"/"+choices.length+"）");
+            try {
+                String u = choices[i];
+                if (video && u.matches(PLAYER)) u=read(u,true);
+                fetch(u,video,dest);
+                return;
+            } catch (StorageError e) { throw e; }
+            catch (IOException e) { last=e; }
+        }
+        throw last;
+    }
+
+    private static void fetch(String url,boolean video,Destination dest) throws IOException {
+        for (int step=0;step<4;step++) {
+            if (!allowed(url,video)) throw new IOException("媒体地址不可用");
+            HttpURLConnection c=open(url,true);
+            try {
+                int status=c.getResponseCode();
+                if (status>=300 && status<400) {
+                    String loc=c.getHeaderField("Location");
+                    if (loc==null) throw new IOException("链接失效");
+                    url=new URL(new URL(url),loc).toString();
+                    continue;
+                }
+                if (status!=200) throw new IOException("HTTP "+status);
+                String mime=String.valueOf(c.getContentType()).split(";")[0].trim().toLowerCase(Locale.ROOT);
+                if (video && mime.equals("application/octet-stream")) mime="video/mp4";
+                if (!EXT.containsKey(mime) || video!=mime.equals("video/mp4")) throw new IOException("媒体格式不符");
+                try (BufferedInputStream in=new BufferedInputStream(c.getInputStream())) {
+                    if (video) {
+                        in.mark(16);
+                        byte[] head=new byte[12];
+                        new DataInputStream(in).readFully(head);
+                        in.reset();
+                        if (!new String(head,4,4,StandardCharsets.US_ASCII).equals("ftyp")) throw new IOException("无效视频");
+                    }
+                    dest.save(mime,EXT.get(mime),in,c.getContentLengthLong());
+                    return;
+                }
+            } finally { c.disconnect(); }
+        }
+        throw new IOException("媒体跳转过多");
+    }
+
+    static void copy(InputStream in,OutputStream out,long expected,long limit,Consumer<String> report) throws IOException {
+        long done=0, last=0;
+        byte[] buf=new byte[65536];
+        for(int n;(n=in.read(buf))!=-1;) {
+            done+=n;
+            if (done>limit) throw new IOException("文件过大");
+            try { out.write(buf,0,n); } catch(IOException e) { throw new StorageError(); }
+            if (done-last>=262144) {
+                report.accept(expected>0 ? "保存中 "+(done*100/expected)+"%" : "保存中 "+(done/1024)+" KB");
+                last=done;
+            }
+        }
+        if (done==0 || (expected>=0 && expected!=done)) throw new IOException("文件传输不完整");
+    }
+}

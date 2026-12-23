@@ -125,7 +125,7 @@ function identify(url) {
 
 function shareLink(text) {
   if (typeof text !== 'string' || text.length > 8192) throw new Problem(denied)
-  const links = text.match(/(?<![\w.@/-])(?:https?:\/\/)?(?:www\.|v\.|m\.)?(?:ies)?douyin\.com\/[a-zA-Z0-9_/?=&%.~-]+/gi) || []
+  const links = text.replace(/(https?)\\:(?=\/\/)/gi, '$1:').match(/(?<![\w.@/-])(?:https?:\/\/)?(?:www\.|v\.|m\.)?(?:ies)?douyin\.com\/[a-zA-Z0-9_/?=&%.~-]+/gi) || []
   for (let raw of links) {
     const url = parseAddress(/^https?:/i.test(raw) ? raw : 'https://' + raw)
     if (!url) continue
@@ -196,25 +196,49 @@ function extract(html, id) {
       item.video_control?.allow_download === false || item.videoControl?.allowDownload === false) {
     throw new Problem('作品不可用，可能已删除、限制下载或需要登录。请确认作品可以公开访问。', 422)
   }
-  const raw = [item.images, item.image_post_info?.images, item.image_infos].find(x => x?.length) || []
+  const groups = [item.images, item.image_post_info?.images, item.image_infos].filter(x => x?.length)
+  const raw = groups[0] || []
   if (!Array.isArray(raw) || raw.length > 100) throw new Problem('此图集暂不支持。', 422)
-  const images = raw.map(i => addresses(i?.display_image ?? i?.label_large ?? i))
-  const video = images.length ? [] : videoSources(item.video)
-  const cover = images.length ? [] : addresses(item.video?.cover ?? item.video?.origin_cover)
-  if (!images.length && !video.length) throw new Problem(unavailable, 422)
-  if (images.some(x => !x.length)) {
-    throw new Problem('未找到完整的图片地址，请稍后重试。', 422)
+  const images = [], positions = [], missing = []
+  for (let i = 0; i < raw.length; i++) {
+    // Match alternatives by original slide number only when the lists align.
+    const urls = new Set()
+    for (const group of groups) {
+      if (!Array.isArray(group) || group.length !== raw.length) continue
+      const img = group[i]
+      for (const field of [img?.display_image, img, img?.label_large, img?.download_url_list, img?.downloadUrlList]) {
+        for (const url of addresses(field)) urls.add(url)
+      }
+    }
+    if (!urls.size) missing.push(i + 1)
+    else {
+      images.push([...urls].slice(0, 4))
+      positions.push(i + 1)
+    }
   }
+  const video = raw.length ? [] : videoSources(item.video)
+  const cover = !raw.length || missing.length ? addresses(item.video?.cover ?? item.video?.origin_cover) : []
+  if (raw.length && !images.length) throw new Problem('分享页未提供可用的图集图片，请稍后重试。', 422)
+  if (!raw.length && !video.length) throw new Problem(unavailable, 422)
+  const warning = missing.length
+    ? '共 ' + raw.length + ' 张，第 ' + missing.join('、') + ' 张暂无有效地址。可保存其余 ' + images.length + ' 张。' +
+      (cover.length ? '封面可单独保存，清晰度可能较低。' : '')
+    : ''
   return {
     id, type: images.length ? 'note' : 'video',
     author: String(item.author?.nickname || '').slice(0, 120),
     caption: String(item.desc || item.title || '').slice(0, 20000),
-    images, video, cover
+    images, positions, warning, video, cover
   }
 }
 
 function parseAddress(value) {
   try { return new URL(value) } catch { return null }
+}
+function alternateLine(player) {
+  const line = new URL(player)
+  line.searchParams.set('line', line.searchParams.get('line') === '1' ? '0' : '1')
+  return line.href
 }
 function resolvePost(value) {
   let post = shareLink(value)
@@ -229,11 +253,12 @@ function resolvePost(value) {
   if (!html) throw new Problem('无法读取公开内容，请检查网络和作品权限。')
   const result = extract(html, post.id)
   if (result.type === 'note') return result
-  // Check the player redirect before handing the media to DownloadManager.
-  for (const player of result.video) {
+  // Keep the player URL to refresh expired CDN links when saving.
+  for (const player of new Set([...result.video, alternateLine(result.video[0])])) {
     try {
       const target = parseAddress(Phone.videoLocation(player))
       if (safe(target, true) && target.hostname.endsWith('.douyinvod.com') && !marked(target)) {
+        result.player = player
         result.video = [target.href]
         return result
       }
@@ -246,11 +271,29 @@ function enqueue(post, addresses, position, video=false) {
   const media = addresses[0]
   const ext = video ? 'mp4' : (new URL(media).pathname.match(/\.(png|webp|gif|avif|jpe?g)$/i)?.[1] || 'jpg').toLowerCase()
   const filename = 'shiying-' + post.id + '-' + Date.now() + '-' + String(position).padStart(2,'0') + '.' + ext
-  try { return Phone.saveFile(media, filename) === 'ok' } catch { return false }
+  const alternatives = addresses.slice(1)
+  if (video && post.player) {
+    alternatives.push(post.player, alternateLine(post.player))
+  }
+  try { return Phone.saveFile(media, filename, alternatives.join('\n')) === 'ok' ? filename : '' }
+  catch { return '' }
+}
+
+async function waitForSave(task, show) {
+  if (!task) throw new Error('无法开始保存，请重新提取。')
+  for (;;) {
+    const state = Phone.saveStatus(task)
+    if (state === 'done') return
+    if (!state || state.startsWith('error:')) throw new Error(state?.slice(6) || '保存失败')
+    show(state)
+    await new Promise(done=>setTimeout(done,350))
+  }
 }
 function render(post, signal) {
   const media=$('media'), actions=$('actions'), notice=$('notice')
   media.before(notice)
+  $('warning').textContent=post.warning || ''
+  $('warning').hidden=!post.warning
   $('author').textContent = post.author ? '@'+post.author : '提取结果'
   $('caption').textContent = post.caption
   const action=(area,label,fn)=>{
@@ -260,50 +303,57 @@ function render(post, signal) {
     area.append(b)
     return b
   }
-  const save=(list,index,video=false)=>{
-    notice.textContent = enqueue(post,list,index,video) ? '已开始保存，完成后请在系统相册查看。' : '无法开始保存，请检查系统下载管理器或重新提取。'
+  const show=text=>{if(!signal.aborted)notice.textContent=text}
+  let busy=false
+  async function saveAll(items) {
+    if(busy) return
+    busy=true
+    const buttons=[...actions.querySelectorAll('button'),...media.querySelectorAll('button')]
+    buttons.forEach(b=>{b.disabled=true})
+    let done=0, error=''
     notice.scrollIntoView({block:'nearest'})
+    try {
+      for(const [list,index,video] of items) {
+        if(signal.aborted) return
+        try {
+          const task=enqueue(post,list,index,video)
+          await waitForSave(task,text=>show((items.length>1?'第 '+index+' 张 · ':'')+text))
+          done++
+        } catch(e) { error=e.message }
+      }
+      show(error ? '已保存 '+done+' / '+items.length+'，'+error : (items.length>1?done+' 张图片':'文件')+'已保存到系统相册。')
+    } finally { buttons.forEach(b=>{b.disabled=false});busy=false }
+  }
+  const saveButton=(area,label,items)=>{
+    action(area,label,()=>saveAll(items))
   }
   if(post.type==='video'){
-    action(actions,'保存无水印视频',()=>save(post.video,0,true))
-    if(post.cover.length)action(actions,'保存封面',()=>save(post.cover,0))
+    saveButton(actions,'保存无水印视频',[[post.video,0,true]])
     const v=el('video')
     v.controls=true
     v.preload='none'
     v.playsInline=true
     if(post.cover.length)v.poster=post.cover[0]
     v.src=post.video[0]
-    v.onerror=()=>{if(!signal.aborted)notice.textContent='暂时无法预览无水印视频，请重新提取或稍后重试。'}
+    v.onerror=()=>{if(!busy&&!notice.textContent)show('预览暂不可用，保存时将自动重试。')}
     media.append(v)
   } else {
-    const group=action(actions,'全部存入相册 ('+post.images.length+')',async()=>{
-      group.disabled=true
-      let success=0
-      for(const [i,list] of post.images.entries()){
-        if(signal.aborted)return
-        if(enqueue(post,list,i+1))success++
-        notice.textContent='正在添加 '+(i+1)+' / '+post.images.length
-        await new Promise(done=>setTimeout(done,100))
-      }
-      if(!signal.aborted) notice.textContent=success
-        ? success+' / '+post.images.length+' 张已加入保存队列，完成后请在系统相册查看。'
-        : '无法开始保存，请检查系统下载管理器或重新提取。'
-      group.disabled=false
-    })
+    saveButton(actions,'全部存入相册 ('+post.images.length+')',post.images.map((list,i)=>[list,post.positions[i]]))
     post.images.forEach((list,i)=>{
       const cell=el('div')
       cell.className='image'
       const pic=el('img')
       pic.loading='lazy'
-      pic.alt='图片 '+(i+1)
+      pic.alt='图片 '+post.positions[i]
       let attempt=0
       pic.onerror=()=>{if(++attempt<list.length)pic.src=list[attempt]}
       pic.src=list[0]
       cell.append(pic)
-      action(cell,'保存图片 '+(i+1),()=>save(list,i+1))
+      saveButton(cell,'保存图片 '+post.positions[i],[[list,post.positions[i]]])
       media.append(cell)
     })
   }
+  if(post.cover.length)saveButton(actions,'保存封面',[[post.cover,0]])
   actions.firstChild.className='primary'
   if(post.caption){
     const copy=action(actions,'复制文案',()=>{

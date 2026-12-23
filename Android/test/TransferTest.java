@@ -1,0 +1,38 @@
+package cn.shiying.picker;
+
+import java.io.*;
+import java.util.Arrays;
+
+public class TransferTest {
+    static void check(boolean pass) {
+        if (!pass) throw new AssertionError();
+    }
+
+    public static void main(String[] args) throws Exception {
+        String cdn = "https://v-test.douyinvod.com/";
+        check(Transfer.allowed(cdn+"path?wm=0",true));
+        for (String url:new String[]{"https://127.0.0.1/x","http://v-test.douyinvod.com/a",
+                "https://v-test.douyinvod.com.invalid/a",cdn+"playwm/",cdn+"video?watermark=1",
+                cdn+"x?wm=0&wm=1",cdn+"x?is_watermark=true"}) {
+            check(!Transfer.allowed(url,true));
+        }
+        byte[] data = new byte[10684591];
+        Arrays.fill(data,(byte)23);
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        Transfer.copy(new ByteArrayInputStream(data),out,data.length,Long.MAX_VALUE,s -> {});
+        check(Arrays.equals(data,out.toByteArray()));
+        for (long size:new long[]{0,8,10}) {
+            try {
+                Transfer.copy(new ByteArrayInputStream(new byte[9]),out,size,100,s -> {});
+                throw new AssertionError("Mismatched content length accepted");
+            } catch (IOException expected) { /* refuse incomplete streams */ }
+        }
+        try {
+            Transfer.copy(new ByteArrayInputStream(data),new OutputStream(){
+                public void write(int b) throws IOException { throw new IOException(); }
+            },data.length,Long.MAX_VALUE,s -> {});
+            throw new AssertionError("Write failure ignored");
+        } catch (Transfer.StorageError expected) { /* storage errors must not retry the network */ }
+        System.out.println("Transfer tests passed");
+    }
+}

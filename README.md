@@ -6,10 +6,12 @@
 
 | 平台 | 下载文件 | 如何使用 |
 | --- | --- | --- |
-| **Windows** | [Shiying-Windows-v1.1.0.zip](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.1.0/Shiying-Windows-v1.1.0.zip) | 需要 [Node.js](https://nodejs.org/) 22.13 或更高版本。解压后双击 `start-windows.cmd`，在浏览器中使用。 |
-| **Android** | [Shiying-Android-v1.1.0.apk](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.1.0/Shiying-Android-v1.1.0.apk) | 适用于 Android 10 及以上。安装 APK 后打开「拾影」，粘贴链接或从系统分享菜单发送给拾影。 |
+| **Windows** | [Shiying-Windows-v1.1.1.zip](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.1.1/Shiying-Windows-v1.1.1.zip) | 需要 [Node.js](https://nodejs.org/) 22.13 或更高版本。解压后双击 `start-windows.cmd`，在浏览器中使用。 |
+| **Android** | [Shiying-Android-v1.1.1.apk](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.1.1/Shiying-Android-v1.1.1.apk) | 适用于 Android 10 及以上。安装 APK 后打开「拾影」，粘贴链接或从系统分享菜单发送给拾影。 |
 
-Windows 可将多张图片打包为 ZIP。Android 默认将视频保存至 Movies，图片和封面保存至 Pictures，完成后可在系统相册查看。旧文件保持原位。提取记录保留在各自设备上，不会跨设备同步。
+图集有缺图时，两端都会标明缺失的序号，并保留其余图片的原始编号。可用封面单独保存。Windows 可将多张图片打包为 ZIP。
+
+Android 直接将视频保存至 Movies，图片和封面保存至 Pictures。请保持应用打开，等待保存完成后在系统相册查看。下载失败时应用会尝试备用地址，保存进度和结果在应用内显示。旧文件保持原位。提取记录保留在各自设备上，不会跨设备同步。
 
 两端默认预览和下载无抖音水印的视频。若无法获取，应用会提示重试，不会改用已知带水印的下载地址。作者已嵌入画面的文字、标志和片尾会保留。旧文件不会自动更新，需重新提取下载。
 

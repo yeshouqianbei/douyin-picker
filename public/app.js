@@ -123,7 +123,7 @@ async function archive(button, post, base, signal) {
       const bytes = new Uint8Array(await r.arrayBuffer())
       size += bytes.length
       if (size > 160 * 1024 * 1024) throw new Error('size')
-      files.push({ name: String(i + 1).padStart(2, '0') + '.' + ext, bytes })
+      files.push({ name: String(post.positions[i]).padStart(2, '0') + '.' + ext, bytes })
     }
     signal.throwIfAborted()
     const a = el('a')
@@ -147,6 +147,8 @@ function render(post, signal) {
   const media = $('media')
   $('author').textContent = post.author ? '@' + post.author : '提取结果'
   $('caption').textContent = post.caption
+  $('warning').textContent = post.warning || ''
+  $('warning').hidden = !post.warning
   const fail = () => {
     if (!signal.aborted) $('notice').textContent = '部分媒体未能加载，请重新提取或稍后再试。'
   }
@@ -167,15 +169,16 @@ function render(post, signal) {
     const button = el('button', '打包下载 (' + post.count + ')')
     button.onclick = () => archive(button, post, base, signal)
     actions.append(button)
+    if (post.hasCover) actions.append(download(base + 'cover', '下载封面'))
     for (let i = 0; i < post.count; i++) {
       const cell = el('div')
       cell.className = 'image'
       const image = el('img')
       image.loading = 'lazy'
       image.onerror = fail
-      image.alt = '第 ' + (i + 1) + ' 张'
+      image.alt = '第 ' + post.positions[i] + ' 张'
       image.src = base + i
-      cell.append(image, download(image.src, '下载图片 ' + (i + 1)))
+      cell.append(image, download(image.src, '下载图片 ' + post.positions[i]))
       media.append(cell)
     }
   }
