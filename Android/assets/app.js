@@ -217,22 +217,22 @@ function render(post, signal) {
     return b
   }
   const save=(list,index,video=false)=>{
-    notice.textContent = enqueue(post,list,index,video) ? '已加入系统下载队列，请在「下载」目录查看。' : '无法添加下载，请检查系统下载管理器或重新提取。'
+    notice.textContent = enqueue(post,list,index,video) ? '已开始保存，完成后请在系统相册查看。' : '无法开始保存，请检查系统下载管理器或重新提取。'
     notice.scrollIntoView({block:'nearest'})
   }
   if(post.type==='video'){
-    action(actions,'下载视频',()=>save(post.video,0,true))
-    if(post.cover.length)action(actions,'下载封面',()=>save(post.cover,0))
+    action(actions,'保存视频到相册',()=>save(post.video,0,true))
+    if(post.cover.length)action(actions,'保存封面',()=>save(post.cover,0))
     const v=el('video')
     v.controls=true
     v.preload='none'
     v.playsInline=true
     if(post.cover.length)v.poster=post.cover[0]
     v.src=post.video[0]
-    v.onerror=()=>{if(!signal.aborted)notice.textContent='此视频暂时无法预览，可尝试下载。'}
+    v.onerror=()=>{if(!signal.aborted)notice.textContent='此视频暂时无法预览，可尝试保存到相册。'}
     media.append(v)
   } else {
-    const group=action(actions,'全部保存 ('+post.images.length+')',async()=>{
+    const group=action(actions,'全部存入相册 ('+post.images.length+')',async()=>{
       group.disabled=true
       let success=0
       for(const [i,list] of post.images.entries()){
@@ -241,7 +241,9 @@ function render(post, signal) {
         notice.textContent='正在添加 '+(i+1)+' / '+post.images.length
         await new Promise(done=>setTimeout(done,100))
       }
-      if(!signal.aborted) notice.textContent=success+' / '+post.images.length+' 张已加入系统下载队列。请在「下载」目录查看。'
+      if(!signal.aborted) notice.textContent=success
+        ? success+' / '+post.images.length+' 张已加入保存队列，完成后请在系统相册查看。'
+        : '无法开始保存，请检查系统下载管理器或重新提取。'
       group.disabled=false
     })
     post.images.forEach((list,i)=>{

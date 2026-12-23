@@ -143,7 +143,20 @@ call(URI,'parse',URI,[S],[p+1],1,'s')
 new(2,REQ,[URI],[1])
 for name,val in [('User-Agent',AGENT),('Referer','https://www.iesdouyin.com/')]:
     literal(3,name);literal(4,val);call(REQ,'addRequestHeader',REQ,[S,S],[2,3,4])
-literal(3,'Download')
+# The app targets Android 10+. DownloadManager scans completed downloads in
+# shared media directories. Classify only validated filenames, never a path
+# provided by a shared link. The two JPEG suffixes share the default MIME.
+literal(3,'Pictures')
+literal(4,'image/jpeg')
+for suffix,mime in [('mp4','video/mp4'), ('png','image/png'), ('webp','image/webp'),
+                    ('gif','image/gif'), ('avif','image/avif')]:
+    literal(5,'.'+suffix)
+    call(S,'endsWith','Z',[S],[p+2,5],6)
+    jump(0x38,6,'skip_'+suffix)
+    if suffix=='mp4':literal(3,'Movies')
+    literal(4,mime)
+    mark('skip_'+suffix)
+call(REQ,'setMimeType',REQ,[S],[2,4])
 call(REQ,'setDestinationInExternalPublicDir',REQ,[S,S],[2,3,p+2])
 call(REQ,'setTitle',REQ,[CHAR],[2,p+2])
 const(4,1)

@@ -2,14 +2,14 @@
 
 复制抖音的公开作品分享链接或整段分享文案，即可下载视频、封面与图片，也可以复制作品文案。两个版本都可独立使用，无需自建服务器。提取新作品时，设备需要联网访问抖音。
 
-## [下载 v1.0.0](https://github.com/yeshouqianbei/douyin-picker/releases/tag/v1.0.0)
+## [下载最新版本](https://github.com/yeshouqianbei/douyin-picker/releases/latest)
 
 | 平台 | 下载文件 | 如何使用 |
 | --- | --- | --- |
 | **Windows** | [Shiying-Windows-v1.0.0.zip](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.0.0/Shiying-Windows-v1.0.0.zip) | 需要 [Node.js](https://nodejs.org/) 22.13 或更高版本。解压后双击 `start-windows.cmd`，在浏览器中使用。 |
-| **Android** | [Shiying-Android-v1.0.0.apk](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.0.0/Shiying-Android-v1.0.0.apk) | 适用于 Android 10 及以上。安装 APK 后打开「拾影」，粘贴链接或从系统分享菜单发送给拾影。 |
+| **Android** | [Shiying-Android-v1.0.1.apk](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.0.1/Shiying-Android-v1.0.1.apk) | 适用于 Android 10 及以上。安装 APK 后打开「拾影」，粘贴链接或从系统分享菜单发送给拾影。 |
 
-Windows 可将多张图片打包为 ZIP。Android 通过系统下载管理器逐张保存，可在手机的「下载」目录查看。提取记录保留在各自设备上，不会跨设备同步。
+Windows 可将多张图片打包为 ZIP。Android 默认将视频保存至 Movies，图片和封面保存至 Pictures，完成后可在系统相册查看。旧文件保持原位。提取记录保留在各自设备上，不会跨设备同步。
 
 请只保存本人创作或获准下载的内容。私密、已删除、限制下载或需要登录的作品可能无法提取。媒体保留平台提供的版本，视频可能带水印。
 

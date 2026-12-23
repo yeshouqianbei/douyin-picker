@@ -1,5 +1,5 @@
 import struct as st, hashlib,zlib,zipfile
-with zipfile.ZipFile('./build/Shiying-1.0.apk') as file:
+with zipfile.ZipFile('./build/Shiying-Android-v1.0.1.apk') as file:
     assert not file.testzip()
     b=file.read('classes.dex')
 def w(i):return st.unpack_from('<I',b,i)[0]
@@ -69,4 +69,48 @@ for total in [1,6]:
                 targets.append(pc+st.unpack('<h',st.pack('<H',raw[pc+1]))[0]);pc+=2
             else:raise Exception(op)
         assert pc==count and set(targets)<=points
+        if name=='saveFile':
+            save_units=raw
+            save_registers=regs
         print(name,count,'instruction units OK')
+
+# Trace the compiled filename dispatch, rather than checking source strings.
+def destination(filename):
+    regs={save_registers-1:filename}
+    raw=save_units
+    start=next(pc+3 for pc in range(len(raw)-2) if raw[pc]&255==0x6e and
+               raw[pc+1]<len(methods) and methods[raw[pc+1]][1]=='addRequestHeader'
+               and raw[pc+3]&255==0x1a and strings[raw[pc+4]]=='Pictures')
+    pc=start
+    mime=None
+    for _ in range(55):
+        op=raw[pc]&255
+        if op==0x1a:
+            regs[raw[pc]>>8]=strings[raw[pc+1]]
+            pc+=2
+        elif op==0x6e:
+            fn=methods[raw[pc+1]][1]
+            args=[(raw[pc+2]>>(4*j))&15 for j in range(raw[pc]>>12)]
+            if fn=='endsWith':
+                value=regs[args[0]].endswith(regs[args[1]])
+            elif fn=='setMimeType':
+                mime=regs[args[1]]
+            elif fn=='setDestinationInExternalPublicDir':
+                return regs[args[1]],regs[args[2]],mime
+            else:raise AssertionError(fn)
+            pc+=3
+        elif op==0x0a:
+            regs[raw[pc]>>8]=value
+            pc+=1
+        elif op==0x38:
+            pc+=2 if regs[raw[pc]>>8] else raw[pc+1]
+        else:raise AssertionError(op)
+    raise AssertionError('Missing public media destination')
+
+assert 'Download' not in strings
+for ext,mime in [('mp4','video/mp4'),('jpg','image/jpeg'),('jpeg','image/jpeg'),
+                 ('png','image/png'),('webp','image/webp'),('gif','image/gif'),('avif','image/avif')]:
+    name='shiying-1234567890123456789-1234567890000-01.'+ext
+    directory='Movies' if ext=='mp4' else 'Pictures'
+    assert destination(name)==(directory,name,mime)
+    print(ext,directory,mime,'OK')
