@@ -46,6 +46,7 @@ test('手机入口在独立路径加载页面和接口，根路径不开放', as
 
 const id = '7400000000000000001'
 const video = 'https://aweme.snssdk.com/aweme/v1/playwm/?video_id=example'
+const cleanVideo = 'https://aweme.snssdk.com/aweme/v1/play/?video_id=example'
 const pic = 'https://p3-sign.douyinpic.com/photo.jpg'
 const sample = { aweme_id: id, author: { nickname: '测试' }, desc: '转义 } { #测试', video: { play_addr: { url_list: [video] } } }
 function html(items) {
@@ -67,10 +68,10 @@ test('拒绝其他平台、错误域名和非作品页', () => {
   }
 })
 
-test('只读取对应作品，保留平台返回的视频地址', () => {
+test('只读取对应作品，将带水印分享地址转换为普通播放地址', () => {
   const post = extract(html([{ ...sample, aweme_id: '123' }, sample]), id)
   assert.equal(post.caption, sample.desc)
-  assert.deepEqual(post.video, [video])
+  assert.deepEqual(post.video, [cleanVideo])
   assert.equal(post.type, 'video')
 })
 test('图片列表优先于图文作品的背景视频', () => {
@@ -98,7 +99,7 @@ test('短链跳转后只使用作品 ID，请求时去掉分享跟踪参数', as
 test('跨域跳转至内网地址时停止请求', async t => {
   const mock = t.mock.method(globalThis, 'fetch', async () => Response.redirect('http://127.0.0.1/'))
   await assert.rejects(resolvePost('https://v.douyin.com/Test123/'))
-  await assert.rejects(openMedia([video], true, undefined, AbortSignal.timeout(500)))
+  await assert.rejects(openMedia([cleanVideo], true, undefined, AbortSignal.timeout(500)))
   assert.equal(mock.mock.callCount(), 2)
 })
 test('ZIP 文件头、CRC32 和目录项数正确', async () => {
@@ -117,7 +118,7 @@ test('HTTP 解析、媒体分段、过期凭证和静态文件边界', async t =
   const request = globalThis.fetch
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
     if (url.hostname === 'www.iesdouyin.com') return new Response(html([sample]))
-    assert.equal(url.href, video)
+    assert.equal(url.href, cleanVideo)
     assert.equal(opts.headers.range, 'bytes=1-2')
     return new Response('bc', { status: 206, headers: { 'content-type': 'video/mp4', 'content-range': 'bytes 1-2/3' } })
   })

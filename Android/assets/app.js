@@ -148,6 +148,37 @@ function addresses(value) {
     .sort((a, b) => Number(/\.jpe?g(?:\?|$)/i.test(b)) - Number(/\.jpe?g(?:\?|$)/i.test(a))).slice(0, 4)
 }
 
+const unavailable = '暂时无法获取无水印视频，请稍后重新提取。'
+
+function marked(url) {
+  if (/\/(?:playwm|watermark)(?:\/|$)/i.test(url.pathname)) return true
+  return [...url.searchParams].some(([key, value]) =>
+    /^(?:wm|is_?watermark|watermark|with_?watermark)$/i.test(key) && !/^(?:0|false)$/i.test(value))
+}
+
+// Use the public player for the same media ID. Never retry a download URL
+// or rewrite a signed CDN URL. Only forward the player quality and line.
+function videoSources(video) {
+  const play = video?.play_addr ?? video?.playAddr
+  const urls = new Set()
+  for (const address of addresses(play)) {
+    const url = new URL(address)
+    if (url.hostname !== 'aweme.snssdk.com' || !/^\/aweme\/v1\/play(?:wm)?\/?$/.test(url.pathname)) continue
+    const query = url.searchParams
+    const id = query.get('video_id')
+    if (!/^[a-zA-Z0-9_-]{3,128}$/.test(id || '') || query.getAll('video_id').length !== 1) continue
+    const player = new URL('https://aweme.snssdk.com/aweme/v1/play/')
+    player.searchParams.set('video_id', id)
+    if (/^\d{3,4}p$/.test(query.get('ratio'))) player.searchParams.set('ratio', query.get('ratio'))
+    if (/^\d{1,2}$/.test(query.get('line'))) player.searchParams.set('line', query.get('line'))
+    urls.add(player.href)
+  }
+  if (!urls.size && /^v[a-zA-Z0-9_-]{15,127}$/.test(play?.uri || '')) {
+    urls.add('https://aweme.snssdk.com/aweme/v1/play/?video_id=' + play.uri)
+  }
+  return [...urls]
+}
+
 function extract(html, id) {
   const router = html.match(/(?:window\.)?_ROUTER_DATA\s*=\s*(\{[\s\S]*?\})\s*;?\s*<\/script>/i)
   const render = html.match(/<script[^>]*\bid=["']RENDER_DATA["'][^>]*>([\s\S]*?)<\/script>/i)
@@ -161,17 +192,18 @@ function extract(html, id) {
   const items = entries.flatMap(p => p?.videoInfoRes?.item_list || p?.item_list ||
     [p?.aweme?.detail, p?.aweme_detail, p?.awemeDetail])
   const item = items.find(i => String(i?.aweme_id ?? i?.awemeId) === id)
-  if (!item || item.status?.is_private || item.status?.is_delete || item.prevent_download ||
-      item.video_control?.allow_download === false) {
+  if (!item || item.status?.is_private || item.status?.is_delete || item.prevent_download || item.preventDownload ||
+      item.video_control?.allow_download === false || item.videoControl?.allowDownload === false) {
     throw new Problem('作品不可用，可能已删除、限制下载或需要登录。请确认作品可以公开访问。', 422)
   }
   const raw = [item.images, item.image_post_info?.images, item.image_infos].find(x => x?.length) || []
   if (!Array.isArray(raw) || raw.length > 100) throw new Problem('此图集暂不支持。', 422)
   const images = raw.map(i => addresses(i?.display_image ?? i?.label_large ?? i))
-  const video = images.length ? [] : addresses(item.video?.play_addr ?? item.video?.playAddr)
+  const video = images.length ? [] : videoSources(item.video)
   const cover = images.length ? [] : addresses(item.video?.cover ?? item.video?.origin_cover)
-  if (images.some(x => !x.length) || (!images.length && !video.length)) {
-    throw new Problem('未找到完整的图片或视频地址，请稍后重试。', 422)
+  if (!images.length && !video.length) throw new Problem(unavailable, 422)
+  if (images.some(x => !x.length)) {
+    throw new Problem('未找到完整的图片地址，请稍后重试。', 422)
   }
   return {
     id, type: images.length ? 'note' : 'video',
@@ -195,7 +227,19 @@ function resolvePost(value) {
   const url = 'https://www.iesdouyin.com/share/' + post.type + '/' + post.id + '/'
   const html = Phone.readShare(url)
   if (!html) throw new Problem('无法读取公开内容，请检查网络和作品权限。')
-  return extract(html,post.id)
+  const result = extract(html, post.id)
+  if (result.type === 'note') return result
+  // Check the player redirect before handing the media to DownloadManager.
+  for (const player of result.video) {
+    try {
+      const target = parseAddress(Phone.videoLocation(player))
+      if (safe(target, true) && target.hostname.endsWith('.douyinvod.com') && !marked(target)) {
+        result.video = [target.href]
+        return result
+      }
+    } catch { /* try the next player line */ }
+  }
+  throw new Problem(unavailable, 502)
 }
 
 function enqueue(post, addresses, position, video=false) {
@@ -221,7 +265,7 @@ function render(post, signal) {
     notice.scrollIntoView({block:'nearest'})
   }
   if(post.type==='video'){
-    action(actions,'保存视频到相册',()=>save(post.video,0,true))
+    action(actions,'保存无水印视频',()=>save(post.video,0,true))
     if(post.cover.length)action(actions,'保存封面',()=>save(post.cover,0))
     const v=el('video')
     v.controls=true
@@ -229,7 +273,7 @@ function render(post, signal) {
     v.playsInline=true
     if(post.cover.length)v.poster=post.cover[0]
     v.src=post.video[0]
-    v.onerror=()=>{if(!signal.aborted)notice.textContent='此视频暂时无法预览，可尝试保存到相册。'}
+    v.onerror=()=>{if(!signal.aborted)notice.textContent='暂时无法预览无水印视频，请重新提取或稍后重试。'}
     media.append(v)
   } else {
     const group=action(actions,'全部存入相册 ('+post.images.length+')',async()=>{

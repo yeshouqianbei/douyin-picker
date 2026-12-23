@@ -1,5 +1,5 @@
 import struct as st, hashlib,zlib,zipfile
-with zipfile.ZipFile('./build/Shiying-Android-v1.0.1.apk') as file:
+with zipfile.ZipFile('./build/Shiying-Android-v1.1.0.apk') as file:
     assert not file.testzip()
     b=file.read('classes.dex')
 def w(i):return st.unpack_from('<I',b,i)[0]
@@ -37,11 +37,11 @@ for i in range(w(di+8)):
     annotation=w(w(k+4)+4)
     assert b[annotation]==1 and types[read(annotation+1)[0]]=='Landroid/webkit/JavascriptInterface;'
     bridge.append(methods[w(k)][1])
-assert sorted(bridge)==['copyText','pasteText','readShare','saveFile','sharedText']
+assert sorted(bridge)==['copyText','pasteText','readShare','saveFile','sharedText','videoLocation']
 cd=w(c+24)
-assert b[cd:cd+4]==bytes([0,0,1,6])
+assert b[cd:cd+4]==bytes([0,0,1,7])
 i=cd+4
-for total in [1,6]:
+for total in [1,7]:
     idx=0
     for _ in range(total):
         delta,i=read(i);flags,i=read(i);offset,i=read(i)

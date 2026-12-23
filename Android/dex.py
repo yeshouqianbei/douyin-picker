@@ -135,6 +135,23 @@ mark('done')
 call(INPUT,'close','V',[],[1]);call(HTTP,'disconnect','V',[],[0])
 literal(4,'UTF-8');call(OUT,'toString',S,[S],[2,4],3);ret(3);failure()
 
+# Inspect only a public player redirect. Never follow it in the bridge or
+# stream a video into the WebView as text. JavaScript validates the CDN.
+p=method('videoLocation',S,(S,))
+check(p+1,r'https://aweme\.snssdk\.com/aweme/v1/play/\?video_id=[a-zA-Z0-9_-]{3,128}(?:&ratio=[0-9]{3,4}p)?(?:&line=[0-9]{1,2})?')
+new(1,URL,[S],[p+1]);call(URL,'openConnection',CON,[],[1],0)
+cast(0,HTTP)
+const(1,0);call(HTTP,'setInstanceFollowRedirects','V',['Z'],[0,1])
+const(1,8000)
+for fn in ['setConnectTimeout','setReadTimeout']:call(CON,fn,'V',['I'],[0,1])
+header('User-Agent',AGENT);header('Referer','https://www.iesdouyin.com/')
+call(HTTP,'getResponseCode','I',[],[0],1)
+literal(2,'Location');call(CON,'getHeaderField',S,[S],[0,2],3)
+call(HTTP,'disconnect','V',[],[0])
+const(2,300);jump(0x34,1,'fail',2)
+const(2,400);jump(0x35,1,'fail',2)
+ret(3);failure()
+
 p=method('saveFile',S,(S,S),regs=13)
 check(p+1,r'https://(?:aweme\.snssdk\.com|[A-Za-z0-9.-]+\.(?:douyinpic|douyinvod|douyinstatic|byteimg|bytedance|zjcdn|ibytedtos|douyin)\.com)/[^\s\\]+')
 check(p+2,r'shiying-[0-9-]{15,60}\.(?:mp4|png|webp|jpg|jpeg|gif|avif)')

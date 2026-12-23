@@ -155,11 +155,13 @@ function render(post, signal) {
     video.controls = true
     video.playsInline = true
     video.preload = 'metadata'
-    video.onerror = fail
+    video.onerror = () => {
+      if (!signal.aborted) $('notice').textContent = '暂时无法预览无水印视频，请重新提取或稍后重试。'
+    }
     if (post.hasCover) video.poster = base + 'cover'
     video.src = base + 'video'
     media.append(video)
-    actions.append(download(video.src, '下载视频'))
+    actions.append(download(video.src, '下载无水印视频'))
     if (post.hasCover) actions.append(download(video.poster, '下载封面'))
   } else {
     const button = el('button', '打包下载 (' + post.count + ')')

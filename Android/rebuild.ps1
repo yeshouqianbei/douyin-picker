@@ -14,4 +14,4 @@ python pack.py
 node sign.mjs
 node verify.mjs
 python check_dex.py
-& $Aapt2 dump badging ./build/Shiying-Android-v1.0.1.apk
+& $Aapt2 dump badging ./build/Shiying-Android-v1.1.0.apk

@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import {createHash,verify,X509Certificate} from 'node:crypto'
 import assert from 'node:assert/strict'
-const apk=fs.readFileSync('./build/Shiying-Android-v1.0.1.apk')
+const apk=fs.readFileSync('./build/Shiying-Android-v1.1.0.apk')
 const end=Buffer.from(apk.subarray(-22))
 const cd=end.readUInt32LE(16)
 const block=cd-Number(apk.readBigUInt64LE(cd-24))-8

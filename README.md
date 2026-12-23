@@ -6,12 +6,14 @@
 
 | 平台 | 下载文件 | 如何使用 |
 | --- | --- | --- |
-| **Windows** | [Shiying-Windows-v1.0.0.zip](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.0.0/Shiying-Windows-v1.0.0.zip) | 需要 [Node.js](https://nodejs.org/) 22.13 或更高版本。解压后双击 `start-windows.cmd`，在浏览器中使用。 |
-| **Android** | [Shiying-Android-v1.0.1.apk](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.0.1/Shiying-Android-v1.0.1.apk) | 适用于 Android 10 及以上。安装 APK 后打开「拾影」，粘贴链接或从系统分享菜单发送给拾影。 |
+| **Windows** | [Shiying-Windows-v1.1.0.zip](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.1.0/Shiying-Windows-v1.1.0.zip) | 需要 [Node.js](https://nodejs.org/) 22.13 或更高版本。解压后双击 `start-windows.cmd`，在浏览器中使用。 |
+| **Android** | [Shiying-Android-v1.1.0.apk](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.1.0/Shiying-Android-v1.1.0.apk) | 适用于 Android 10 及以上。安装 APK 后打开「拾影」，粘贴链接或从系统分享菜单发送给拾影。 |
 
 Windows 可将多张图片打包为 ZIP。Android 默认将视频保存至 Movies，图片和封面保存至 Pictures，完成后可在系统相册查看。旧文件保持原位。提取记录保留在各自设备上，不会跨设备同步。
 
-请只保存本人创作或获准下载的内容。私密、已删除、限制下载或需要登录的作品可能无法提取。媒体保留平台提供的版本，视频可能带水印。
+两端默认预览和下载无抖音水印的视频。若无法获取，应用会提示重试，不会改用已知带水印的下载地址。作者已嵌入画面的文字、标志和片尾会保留。旧文件不会自动更新，需重新提取下载。
+
+请只保存本人创作或获准下载的内容。私密、已删除、限制下载或需要登录的作品可能无法提取。
 
 ## Android
 
@@ -87,4 +89,4 @@ docker run --rm -p 127.0.0.1:3000:3000 douyin-picker
 npm test
 ```
 
-测试通过模拟上游响应覆盖分享文案、短链跳转、作品匹配、受限作品、媒体域名限制、ZIP 校验、HTTP 分段下载等行为，无需连接抖音。推送和拉取请求会触发 GitHub Actions。线上验收建议使用自己授权的公开视频、图文各一条，确认服务器环境可获取相应媒体。
+测试通过模拟上游响应覆盖分享文案、短链跳转、作品匹配、双端无水印选源、受限作品、媒体域名限制、ZIP 校验、HTTP 分段下载等行为，无需连接抖音。推送和拉取请求会触发 GitHub Actions。线上验收建议使用自己授权的公开视频、图文各一条，确认服务器环境可获取相应媒体。
