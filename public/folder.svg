@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 68" shape-rendering="crispEdges">
+<path fill="#6ab1ec" opacity=".24" d="M27 62h50v1h6v2h-8v1H29v-1h-7v-2h5z"/>
+<path fill="#263c6a" d="M22 19h22v2h4v3h32v2h2v23h-3v9h-2v4H25v-2h-3V42h-2V21h2z"/>
+<path fill="#ffae32" d="M23 22h20v2h3v3h33v15H24z"/>
+<path fill="#ffdc60" d="M23 22h19v2H25v4h-2z"/>
+<path fill="#37447a" d="M48 12h8v-2h8V8h9V6h7v7h2v9h2v9h2v8H53z"/>
+<path fill="#6974c6" d="M51 14h7v-2h8v-2h8V8h4v7h2v9h2v9h2v4H56z"/>
+<path fill="#303e73" d="M57 17h8v-2h8v-2h2v6h2v8h2v4h-8v2h-8v2h-2v-7h-2v-7h-2z"/>
+<path fill="#efffff" d="M64 19h3v2h4v2h3v2h-3v2h-2v2h-3v-5h-2zM75 10h2v3h-2zM77 17h2v3h-2zM78 24h2v3h-2zM80 31h2v3h-2z"/>
+<path fill="#223863" d="M31 6h7v2h10v2h10v2h5v8h-2v10h-2v10h-2v6H25V34h1V24h2V14h3z"/>
+<path fill="#fffef4" d="M33 9h5v2h10v2h10v2h2v5h-2v10h-2v9H28v-5h1V24h2V14h2z"/>
+<path fill="#63c9ff" d="M35 13h4v1h9v2h8v5h-2v9h-2v6H31v-5h1v-7h2v-7h1z"/>
+<path fill="#fff4a6" d="M47 18h4v1h1v4h-1v1h-4v-1h-1v-4h1z"/>
+<path fill="#279793" d="M32 26h3v-3h3v-3h3v3h2v4h3v3h3v4h-2v3H31z"/>
+<path fill="#85dc85" d="M32 26h3v-3h3v-3h2v4h-2v4h-2v3h-4z"/>
+<path fill="#49bd75" d="M39 33h4v-3h3v-2h3v-2h3v3h2v4h-2v5H39z"/>
+<path fill="#243663" d="M16 29h24v2h4v3h37v2h3v7h-2v7h-2v7h-2v4h-3v2H25v-2h-3v-6h-2v-8h-2v-8h-2z"/>
+<path fill="#ff9925" d="M19 32h20v2h4v3h37v6h-1v7h-2v6h-2v4H25v-6h-2v-8h-2v-8h-2z"/>
+<path fill="#ffce40" d="M19 32h20v2h4v3h37v4h-2v6h-2v6h-2v3h-3v1H26v-6h-2v-7h-2v-6h-3z"/>
+<path fill="#ffe985" d="M19 32h20v2h4v3h37v2H41v-2h-3v-2H23v3h-4z"/>
+<path fill="#fff8c7" d="M21 32h14v2H21zM24 39h2v6h-2z"/>
+<path fill="#ef8528" d="M45 44h12v2h-2v2h-2v2h-2v2h-3v-2h-2v-2h-1z"/>
+<path fill="#fffef0" d="M43 43h13v2h-2v2h-2v2h-2v2h-2v-2h-2v-2h-2v-2h-1z"/>
+<path fill="#ffa922" d="M14 6h2v5h2v2h4v2h-4v2h-2v5h-2v-5h-2v-2H8v-2h4v-2h2zM91 38h2v4h2v2h3v2h-3v2h-2v4h-2v-4h-2v-2h-3v-2h3v-2h2z"/>
+<path fill="#fff498" d="M14 12h2v4h-2zM91 43h2v4h-2z"/>
+<path fill="#3481e5" d="M90 16h2v4h4v2h-4v4h-2v-4h-4v-2h4zM10 43h2v3h3v2h-3v3h-2v-3H7v-2h3zM48 2h3v3h-3zM3 30h3v3H3z"/>
+</svg>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#d2ebff">
+  <title>拾影 · 抖音图文视频提取</title>
+  <meta name="description" content="粘贴公开的抖音作品分享链接，下载视频、打包图集或复制文案。">
+  <link rel="icon" href="./logo.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h5m4-4v6l4 2"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1-1 2M12 17h.01"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M9.5 14.5l5-5M7 12l-2.5 2.5a4 4 0 0 0 5.7 5.7l4-4a4 4 0 0 0 .9-4.2M17 12l2.5-2.5a4 4 0 0 0-5.7-5.7l-4 4a4 4 0 0 0-.9 4.2"/></symbol>
+  <symbol id="clipboard" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M9 11h6M9 16h4"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M10 4c1.2 6 2 7.4 8.5 9-6.5 1.3-7.3 2.8-8.5 9-1.5-6.2-2.1-7.7-8.5-9C8 11.4 8.6 10 10 4Z"/><path d="M19 1v6m-3-3h6"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3z"/></symbol>
+  <symbol id="photo" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m3 18 4-4 4 4 6-7 4 4"/></symbol>
+  <symbol id="text" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 0v6h6M8 12h8M8 16h6"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+</svg>
+<header>
+  <a href="./index.html" class="brand"><img src="./logo.svg" width="35" height="35" alt="">拾影</a>
+  <nav><button id="records"><svg><use href="#history"/></svg>提取记录</button><i></i>
+  <button id="guide"><svg><use href="#help"/></svg>使用帮助</button></nav>
+</header>
+<main>
+  <img src="./folder.svg" alt="" class="folder">
+  <h1>抖音图文视频提取</h1>
+  <p class="intro">粘贴抖音分享链接，一键保存喜欢的作品</p>
+  <form id="form" novalidate>
+    <div class="field">
+      <svg class="link"><use href="#link"/></svg>
+      <input id="url" aria-label="抖音分享链接或分享文案" placeholder="粘贴抖音链接或分享文案" autocomplete="off" maxlength="8192" enterkeyhint="go" spellcheck="false">
+      <button type="button" id="clear" aria-label="清空输入" hidden><svg><use href="#x"/></svg></button>
+      <button type="button" id="paste"><svg><use href="#clipboard"/></svg>粘贴</button>
+    </div>
+    <button class="primary" id="submit"><svg><use href="#spark"/></svg><span>提取</span></button>
+  </form>
+  <aside id="preview" hidden>
+    <strong>当前为静态预览</strong>
+    <p>请在解压后的项目目录双击 <b>start-windows.cmd</b>。手机和电脑连同一 Wi-Fi 时，双击 <b>start-mobile.cmd</b>，在手机浏览器输入窗口显示的网址。</p>
+    <p>需要随时使用？将整个项目部署到 Render，再打开部署后生成的网址。</p>
+  </aside>
+  <p id="message" role="status" hidden></p>
+  <div id="features">
+    <span><svg><use href="#play"/></svg>视频下载</span><i></i>
+    <span><svg><use href="#photo"/></svg>图集打包</span><i></i>
+    <span><svg><use href="#text"/></svg>文案复制</span>
+  </div>
+  <section id="result" hidden aria-label="提取结果">
+    <div class="row"><h2 id="author"></h2><button id="reset" aria-label="关闭结果"><svg><use href="#x"/></svg></button></div>
+    <p id="caption"></p>
+    <div id="actions"></div>
+    <div id="media"></div>
+    <p id="notice" role="status"></p>
+  </section>
+</main>
+<footer>仅供个人使用，请尊重作品版权</footer>
+<dialog id="dialog" aria-labelledby="heading">
+  <div class="row"><h2 id="heading"></h2><button id="close" aria-label="关闭"><svg><use href="#x"/></svg></button></div>
+  <section id="instructions">
+    <h3>如何提取作品？</h3>
+    <p>在抖音中打开作品，选择「分享」里的「复制链接」。将整段分享文案或链接粘贴到输入框，点击「提取」。</p>
+    <h3>可以保存哪些内容？</h3>
+    <p>视频可预览并下载，图文可单张保存或打包成 ZIP。两种作品都可以复制文案。下载文件通常在浏览器的下载列表中。</p>
+    <h3>为什么提取失败？</h3>
+    <p>仅支持公开的抖音作品。私密、已删除、限制下载或需要登录的作品可能无法读取。链接过期时，请重新复制分享链接。</p>
+    <h3>使用须知</h3>
+    <p>请仅保存本人创作或已获授权的内容。提取记录保存在此浏览器中，可随时清除。</p>
+  </section>
+  <section id="recent" hidden>
+    <div id="list"></div>
+    <div class="row"><small>仅保存在当前浏览器</small><button id="erase">清空记录</button></div>
+  </section>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "douyin-picker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "拾影 · 抖音公开图文与视频提取工具",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node server.js",
+    "mobile": "node server.js --mobile",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  }
+}
