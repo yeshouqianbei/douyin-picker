@@ -24,7 +24,7 @@ function reset() {
   $('features').hidden = staticPage
   $('result').hidden = true
   $('submit').disabled = false
-  $('submit').querySelector('span').textContent = staticPage ? '如何启用' : '提取'
+  $('submit').querySelector('span').textContent = staticPage ? '如何启用' : '提取作品'
   $('media').replaceChildren()
   $('actions').replaceChildren()
   $('notice').textContent = ''
@@ -141,6 +141,74 @@ async function archive(button, post, base, signal) {
   }
 }
 
+// A static cover cannot open a media connection. Create a player only on a
+// deliberate tap and release it when a video save begins or the result closes.
+function videoPreview(post, media, signal, onError) {
+  const play=el('button')
+  play.type='button'
+  play.className='preview'
+  play.setAttribute('aria-label','播放预览')
+  if(post.cover.length) {
+    const cover=el('img')
+    cover.alt=''
+    cover.src=post.cover[0]
+    cover.onerror=()=>cover.remove()
+    play.append(cover)
+  }
+  play.append(el('span','▶  播放预览'))
+  media.append(play)
+  let player
+  function release() {
+    if(!player) return
+    const v=player
+    player=null
+    v.onerror=null
+    v.pause()
+    v.removeAttribute('src')
+    v.load()
+    v.remove()
+    play.hidden=false
+  }
+  signal.addEventListener('abort',release,{once:true})
+  play.onclick=()=>{
+    if(player || play.disabled || signal.aborted) return
+    const v=el('video')
+    player=v
+    play.hidden=true
+    v.controls=true
+    v.playsInline=true
+    const fail=()=>{
+      if(player!==v) return
+      release()
+      onError()
+    }
+    v.onerror=fail
+    media.append(v)
+    v.src=post.video[0]
+    v.play().catch(fail)
+  }
+  return release
+}
+
+async function saveLocal(post, slot, signal, report) {
+  const response = await fetch('./api/save/' + post.token + '/' + slot, {
+    method: 'POST', headers: { 'X-Shiying-Save': '1' }, signal
+  })
+  if (!response.ok) throw new Error((await response.json()).error || '保存失败，请重新提取。')
+  let pending = ''
+  for await (const part of response.body.pipeThrough(new TextDecoderStream())) {
+    const lines = (pending + part).split('\n')
+    pending = lines.pop()
+    for (const line of lines) {
+      const state = JSON.parse(line)
+      if (state.error) throw new Error(state.error)
+      if (state.filename) return state.filename
+      if (state.progress) report(state.progress)
+    }
+  }
+  throw new Error('连接中断，请重新保存。')
+}
+
 function render(post, signal) {
   const base = './api/media/' + post.token + '/'
   const actions = $('actions')
@@ -150,26 +218,79 @@ function render(post, signal) {
   $('warning').textContent = post.warning || ''
   $('warning').hidden = !post.warning
   const fail = () => {
-    if (!signal.aborted) $('notice').textContent = '部分媒体未能加载，请重新提取或稍后再试。'
+    if (!signal.aborted && !busy) $('notice').textContent = '部分媒体未能加载，请重新提取或稍后再试。'
+  }
+  const notice = $('notice')
+  let releasePreview, busy = false
+  function saveButton(slots, label) {
+    const first = slots[0]
+    const video = first === 'video'
+    if (!post.local) {
+      const link = download(base + first, label.replace('保存', '下载'))
+      if (video) link.onclick = () => releasePreview()
+      return link
+    }
+    const button = el('button', label)
+    button.onclick = async () => {
+      if (busy) return
+      busy = true
+      if (video) releasePreview()
+      const buttons = [...actions.querySelectorAll('button'), ...media.querySelectorAll('button')]
+      buttons.forEach(b => { b.disabled = true })
+      const failed = []
+      let error, filename
+      try {
+        notice.textContent = '正在准备保存…'
+        notice.scrollIntoView({ block: 'nearest' })
+        for (const slot of slots) {
+          if (signal.aborted) return
+          const prefix = slots.length > 1 ? '第 ' + post.positions[slot] + ' 张 · ' : ''
+          try {
+            filename = await saveLocal(post, slot, signal, text => {
+              if (!signal.aborted) notice.textContent = prefix + text
+            })
+          } catch (e) {
+            failed.push(slot)
+            error = e instanceof TypeError ? '连接中断，请重试。' : e.message
+          }
+        }
+        if (signal.aborted) return
+        if (failed.length) {
+          notice.textContent = (slots.length > 1 ? '已保存 ' + (slots.length - failed.length) +
+            ' / ' + slots.length + '，第 ' + failed.map(i => post.positions[i]).join('、') + ' 张失败。' : '') + error
+          if (slots.length === 1) notice.append(download(base + first, '改用浏览器下载'))
+        } else {
+          notice.textContent = (slots.length > 1 ? slots.length + ' 张图片' : filename) +
+            ' 已保存到系统' + (video ? '「视频」' : '「图片」') + '文件夹。'
+        }
+      } finally {
+        busy = false
+        buttons.forEach(b => { b.disabled = false })
+      }
+    }
+    return button
   }
   if (post.type === 'video') {
-    const video = el('video')
-    video.controls = true
-    video.playsInline = true
-    video.preload = 'metadata'
-    video.onerror = () => {
-      if (!signal.aborted) $('notice').textContent = '暂时无法预览无水印视频，请重新提取或稍后重试。'
-    }
-    if (post.hasCover) video.poster = base + 'cover'
-    video.src = base + 'video'
-    media.append(video)
-    actions.append(download(video.src, '下载无水印视频'))
-    if (post.hasCover) actions.append(download(video.poster, '下载封面'))
+    actions.append(saveButton(['video'], '保存无水印视频'))
+    releasePreview = videoPreview({
+      cover: post.hasCover ? [base + 'cover'] : [], video: [base + 'video']
+    }, media, signal, () => {
+      if (!busy && !signal.aborted) notice.textContent = '预览暂不可用，仍可直接保存视频。'
+    })
+    if (post.hasCover) actions.append(saveButton(['cover'], '保存封面'))
   } else {
+    if (post.local) {
+      actions.append(saveButton(post.positions.map((_, i) => i), '全部保存 (' + post.count + ')'))
+    }
     const button = el('button', '打包下载 (' + post.count + ')')
-    button.onclick = () => archive(button, post, base, signal)
+    button.onclick = async () => {
+      if (busy) return
+      busy = true
+      try { await archive(button, post, base, signal) }
+      finally { busy = false }
+    }
     actions.append(button)
-    if (post.hasCover) actions.append(download(base + 'cover', '下载封面'))
+    if (post.hasCover) actions.append(saveButton(['cover'], '保存封面'))
     for (let i = 0; i < post.count; i++) {
       const cell = el('div')
       cell.className = 'image'
@@ -178,7 +299,7 @@ function render(post, signal) {
       image.onerror = fail
       image.alt = '第 ' + post.positions[i] + ' 张'
       image.src = base + i
-      cell.append(image, download(image.src, '下载图片 ' + post.positions[i]))
+      cell.append(image, saveButton([i], '保存图片 ' + post.positions[i]))
       media.append(cell)
     }
   }
@@ -240,7 +361,7 @@ $('form').onsubmit = async e => {
   } finally {
     if (!signal.aborted) {
       $('submit').disabled = false
-      $('submit').querySelector('span').textContent = '提取'
+      $('submit').querySelector('span').textContent = '提取作品'
     }
   }
 }

@@ -30,7 +30,7 @@
 <main>
   <img src="./folder.svg" alt="" class="folder">
   <h1>抖音图文视频提取</h1>
-  <p class="intro">粘贴抖音分享链接，一键保存喜欢的作品</p>
+  <p class="intro">粘贴抖音分享链接，将作品保存到本机</p>
   <form id="form" novalidate>
     <div class="field">
       <svg class="link"><use href="#link"/></svg>
@@ -38,7 +38,7 @@
       <button type="button" id="clear" aria-label="清空输入" hidden><svg><use href="#x"/></svg></button>
       <button type="button" id="paste"><svg><use href="#clipboard"/></svg>粘贴</button>
     </div>
-    <button class="primary" id="submit"><svg><use href="#spark"/></svg><span>提取</span></button>
+    <button class="primary" id="submit"><svg><use href="#spark"/></svg><span>提取作品</span></button>
   </form>
   <aside id="preview" hidden>
     <strong>当前为静态预览</strong>
@@ -48,7 +48,7 @@
   <p id="message" role="status" hidden></p>
   <div id="features">
     <span><svg><use href="#play"/></svg>无水印视频</span><i></i>
-    <span><svg><use href="#photo"/></svg>图集打包</span><i></i>
+    <span><svg><use href="#photo"/></svg>批量保存</span><i></i>
     <span><svg><use href="#text"/></svg>文案复制</span>
   </div>
   <section id="result" hidden aria-label="提取结果">
@@ -56,8 +56,8 @@
     <p id="warning" role="status" hidden></p>
     <p id="caption"></p>
     <div id="actions"></div>
-    <div id="media"></div>
     <p id="notice" role="status"></p>
+    <div id="media"></div>
   </section>
 </main>
 <footer>仅供个人使用，请尊重作品版权</footer>
@@ -65,10 +65,11 @@
   <div class="row"><h2 id="heading"></h2><button id="close" aria-label="关闭"><svg><use href="#x"/></svg></button></div>
   <section id="instructions">
     <h3>如何提取作品？</h3>
-    <p>在抖音中打开作品，选择「分享」里的「复制链接」。将整段分享文案或链接粘贴到输入框，点击「提取」。</p>
+    <p>在抖音中打开作品，选择「分享」里的「复制链接」。将整段分享文案或链接粘贴到输入框，点击「提取作品」。</p>
     <h3>可以保存哪些内容？</h3>
-    <p>默认获取无抖音水印的视频。作者加入画面的文字和标志会保留。</p>
-    <p>视频可预览并下载，图文可单张保存或打包成 ZIP。两种作品都可以复制文案。下载文件通常在浏览器的下载列表中。</p>
+    <p>可直接保存无水印视频，无需先播放。点封面才会加载播放器，保存视频时会停止预览。作者加入画面的文字和标志会保留。</p>
+    <p>Windows 本机启动后，视频存入系统「视频」，图片和封面存入「图片」。图集可单张或全部保存。保存时请保持当前页面打开，失败时会自动尝试备用地址。</p>
+    <p>图集也可打包为 ZIP。打包下载及通过局域网或远程网站下载的文件，请在浏览器下载列表中查看。两种作品都可复制文案。</p>
     <h3>为什么提取失败？</h3>
     <p>仅支持公开的抖音作品。私密、已删除、限制下载或需要登录的作品可能无法读取。链接过期时，请重新复制分享链接。</p>
     <h3>使用须知</h3>

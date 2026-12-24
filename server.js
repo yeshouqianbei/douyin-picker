@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { pathToFileURL } from 'node:url'
-import { Problem, resolvePost, openMedia } from './lib/douyin.js'
+import { Problem, resolvePost, openMedia, videoLines } from './lib/douyin.js'
+import { saveMedia, windowsFolders } from './lib/gallery.js'
 import { lanAddress } from './lib/lan.js'
 
 const assets = new Map(Object.entries({
@@ -26,7 +27,7 @@ async function input(req) {
   catch { throw new Problem('请求格式无效。') }
 }
 
-export function makeServer(prefix = '') {
+export function makeServer(prefix = '', folders = null) {
   // Use short-lived opaque IDs so a browser cannot turn the server into a URL proxy.
   const cache = new Map()
   const limits = new Map()
@@ -68,6 +69,10 @@ export function makeServer(prefix = '') {
       if (active >= 64) throw new Problem('服务繁忙，请稍后重试。', 503)
       active++
       busy = true
+      // File writes are available only to the loopback desktop UI.
+      const local = folders && !prefix && req.socket.remoteAddress === '127.0.0.1' &&
+        req.headers.host === '127.0.0.1:' + req.socket.localPort &&
+        req.headers.origin === 'http://' + req.headers.host
       if (path === '/api/parse' && req.method === 'POST') {
         const ip = req.socket.remoteAddress
         const limit = limits.get(ip)
@@ -78,10 +83,14 @@ export function makeServer(prefix = '') {
         const token = randomUUID()
         if (cache.size >= 256) cache.delete(cache.keys().next().value)
         cache.set(token, { post, expires: Date.now() + 1200000 })
-        return json(200, { id, type, author, caption, positions: post.positions, warning: post.warning, count: images.length, hasCover: !!cover.length, token })
+        return json(200, { id, type, author, caption, positions: post.positions, warning: post.warning, count: images.length, hasCover: !!cover.length, local: !!local, token })
       }
-      const match = path.match(/^\/api\/media\/([a-f0-9-]{36})\/(video|cover|\d{1,3})$/)
-      if (match && req.method === 'GET') {
+      const match = path.match(/^\/api\/(?:media|save)\/([a-f0-9-]{36})\/(video|cover|\d{1,3})$/)
+      const saving = path.startsWith('/api/save/')
+      if (saving && (!local || req.method !== 'POST' || req.headers['x-shiying-save'] !== '1')) {
+        throw new Problem('只能从本机页面保存到系统文件夹。', 403)
+      }
+      if (match && (saving || req.method === 'GET')) {
         const [, token, slot] = match
         const record = cache.get(token)
         if (!record || record.expires <= Date.now()) throw new Problem('下载链接已过期，请重新提取。', 410)
@@ -94,8 +103,23 @@ export function makeServer(prefix = '') {
         const controller = new AbortController()
         out.on('close', () => controller.abort())
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(600000)])
-        const { res, ext, mime } = await openMedia(urls, video, range, signal)
         const suffix = video ? '' : '-' + (slot === 'cover' ? 'cover' : String(post.positions[Number(slot)]).padStart(2, '0'))
+        if (saving) {
+          out.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8' })
+          const send = data => out.write(JSON.stringify(data) + '\n')
+          try {
+            const filename = await saveMedia({
+              urls, video, stem: 'shiying-' + post.id + suffix, signal,
+              folder: video ? folders.video : folders.image,
+              report: progress => send({ progress })
+            })
+            send({ filename })
+          } catch (e) {
+            if (!out.destroyed) send({ error: e instanceof Problem ? e.message : '文件保存失败，请重试。' })
+          }
+          return out.end()
+        }
+        const { res, ext, mime } = await openMedia(video ? videoLines(urls) : urls, video, range, signal)
         const mode = url.searchParams.has('download') ? 'attachment' : 'inline'
         const headers = {
           'Content-Type': mime,
@@ -129,13 +153,15 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     process.exit(1)
   }
   const prefix = mobile ? '/' + randomUUID().slice(0, 8) : ''
-  const server = makeServer(prefix)
+  const desktop = process.platform === 'win32' && !mobile && host === '127.0.0.1'
+  const server = makeServer(prefix, desktop ? windowsFolders() : null)
   server.on('error', error => {
     console.error(error.code === 'EADDRINUSE' ? '端口已被占用，请检查已有的拾影窗口或关闭占用该端口的程序。' : error.message)
     process.exitCode = 1
   })
   server.listen(port, host, async () => {
     const url = 'http://' + host + ':' + server.address().port + prefix + '/'
+    if (desktop) console.log('拾影 Windows 1.3.0 · 视频保存至系统「视频」，图片和封面保存至「图片」。')
     if (mobile) console.log('仅在可信家庭网络使用。手机和电脑连接同一 Wi-Fi，在手机浏览器输入下方完整网址。')
     console.log('\n    ' + url + '\n')
     console.log(mobile ? '请保留本窗口。按 Ctrl+C 停止共享，重启后网址会变化。' : '拾影已启动，关闭此窗口将停止服务。')

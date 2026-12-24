@@ -6,9 +6,8 @@
 
 | 平台 | 下载文件 | 如何使用 |
 | --- | --- | --- |
-| **Windows** | [Shiying-Windows-v1.1.1.zip](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.3.0/Shiying-Windows-v1.1.1.zip) | 需要 [Node.js](https://nodejs.org/) 22.13 或更高版本。解压后双击 `start-windows.cmd`，在浏览器中使用。 |
+| **Windows** | [Shiying-Windows-v1.3.0.zip](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.3.0/Shiying-Windows-v1.3.0.zip) | 需要 [Node.js](https://nodejs.org/) 22.13 或更高版本。解压后双击 `start-windows.cmd`，在浏览器中使用。 |
 | **Android** | [Shiying-Android-v1.3.0.apk](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.3.0/Shiying-Android-v1.3.0.apk) | 适用于 Android 10 及以上。安装 APK 后打开「拾影」，粘贴链接或从系统分享菜单发送给拾影。 |
-
 
 图集有缺图时，两端都会标明缺失的序号，并保留其余图片的原始编号。可用封面单独保存。Windows 可将多张图片打包为 ZIP。
 
@@ -25,6 +24,10 @@ Android 直接将视频保存至 Movies，图片和封面保存至 Pictures。�
 安卓应用直接访问抖音的公开分享页，无需电脑开机。仅申请网络权限。已检查 APK 签名、字节码结构和离线样本，尚未进行手机实机安装和联网验证。详见 [Android 源码与构建说明](Android/README.md)。
 
 ## Windows
+
+通过 `start-windows.cmd` 在本机启动，视频默认保存到 Windows 系统「视频」，图片和封面保存到「图片」。应用优先使用系统设置的文件夹，无法获取时使用用户目录下的 Videos 和 Pictures。图集可单张、全部保存或打包下载。ZIP 仍保存在浏览器的下载目录。
+
+点击「保存无水印视频」可直接保存，无需先播放。点击封面才会加载视频，保存时会停止预览。下载时显示进度，失败会尝试备用线路。请保持页面和服务窗口打开，直到显示保存结果。局域网及远程访问使用浏览器下载，不会写入主机的媒体文件夹。
 
 桌面版的 `server.js`、`lib/` 和 `public/` 保留在仓库根目录，方便直接启动。使用 Node.js 内置模块，无需安装第三方依赖或填写 API 密钥。
 
@@ -84,7 +87,7 @@ docker run --rm -p 127.0.0.1:3000:3000 douyin-picker
 - 支持 `v.douyin.com` 短链、`douyin.com/video/`、`douyin.com/note/`、带 `modal_id` 的链接和常见 `iesdouyin.com/share/` 链接。每次处理一个作品。图文仅提取静态图，最多 100 张。
 - 若作品已删除、受限、需要登录或分享页未返回完整媒体，网站会提示失败。无法保证所有公开链接始终可用。页面改版时可维护 `lib/douyin.js`。
 - 服务端接收输入文本，只向抖音请求对应短链或作品页。在内存中最多暂存 256 条解析结果，每条有效 20 分钟。重启、过期或被新记录替换后，重新提取即可。默认使用单个进程，多实例部署需要会话保持或共享缓存。
-- 图片和视频由本站转发，不将媒体保存在服务器磁盘上。下载会消耗服务器流量。ZIP 在浏览器内生成，合计上限 160 MB，过大时请逐张保存。
+- 远程模式只转发媒体，不在服务器磁盘上保存。下载会消耗服务器流量。ZIP 在浏览器内生成，合计上限 160 MB，过大时请逐张保存。
 - 浏览器本地最多保存 20 条提取记录，包括作品编号、类型、作者、文案摘要和时间。可在「提取记录」中清空。共用电脑请注意隐私。
 - 解析接口按直连来源地址每分钟限制 30 次，反向代理后的访客可能共用限额。面向公众部署时建议在网关另行设置分用户限流与带宽预算。
 

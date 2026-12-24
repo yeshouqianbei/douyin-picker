@@ -63,14 +63,16 @@ footer {margin-top:auto;padding:calc(clamp(148px,17.3077vw,32svh) * .63 + 35px) 
 #caption {white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);line-height:1.65;max-height:10em;overflow:auto;user-select:text}
 #actions {gap:12px;margin:18px 0 22px;flex-wrap:wrap}
 #actions>* {padding:11px 16px;border-radius:11px;font-size:.95rem}
-#actions>:not(.primary),.image a {color:var(--blue);background:#edf5ff}
-#actions>:not(.primary):hover,.image a:hover {background:#dceeff}
+#actions>:not(.primary),.image :is(a,button) {color:var(--blue);background:#edf5ff}
+#actions>:not(.primary):hover,.image :is(a,button):hover {background:#dceeff}
 #media {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(42%,155px),1fr));gap:12px}
 .image {border-radius:12px;overflow:hidden;background:#f2f6fc;display:flex;flex-direction:column}
 .image img {width:100%;aspect-ratio:1;max-height:380px;object-fit:contain;margin:auto}
-.image a {font-size:.9rem;padding:10px}
+.image :is(a,button) {font-size:.9rem;padding:10px}
 video {grid-column:1/-1;display:block;width:100%;aspect-ratio:auto 16 / 9;max-height:65svh;border-radius:12px;background:#11233f}
-#notice {color:var(--muted);margin-bottom:0}
+#notice {color:var(--muted);margin:0 0 14px;overflow-wrap:anywhere;line-height:1.6}
+#notice a {display:inline-block;color:var(--blue);margin-left:8px;text-decoration:underline}
+#warning {font-size:.9rem;color:var(--muted);line-height:1.55}
 #notice:empty {display:none}
 dialog {width:min(90%,480px);max-height:85svh;max-height:85dvh;color:inherit;padding:28px}
 dialog::backdrop {background:#142f5559;backdrop-filter:blur(4px)}
@@ -128,3 +130,8 @@ small,#erase {font-size:.875rem;color:var(--muted)}
   #features span {gap:3px}
   #clear {padding:1px}
 }
+
+.preview {grid-column:1/-1;position:relative;width:100%;min-height:152px;max-height:55svh;overflow:hidden;border-radius:12px;background:#11233f}
+.preview img {width:100%;max-height:55svh;object-fit:contain;display:block}
+.preview span {position:absolute;padding:11px 18px;background:#071831d9;color:#fff;border-radius:28px;font-size:.95rem}
+.preview:enabled:hover span {background:var(--blue)}

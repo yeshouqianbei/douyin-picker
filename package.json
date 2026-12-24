@@ -1,6 +1,6 @@
 {
   "name": "douyin-picker",
-  "version": "1.1.1",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "description": "拾影 · 抖音公开图文与视频提取工具",
