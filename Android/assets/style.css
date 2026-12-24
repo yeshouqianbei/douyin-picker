@@ -77,6 +77,10 @@ footer {margin-top:auto;padding:calc(clamp(148px,17.3077vw,32svh) * .63 + 35px) 
 .image img {width:100%;aspect-ratio:1;max-height:380px;object-fit:contain;margin:auto}
 .image a {font-size:.9rem;padding:10px}
 video {grid-column:1/-1;display:block;width:100%;aspect-ratio:auto 16 / 9;max-height:65svh;border-radius:12px;background:#11233f}
+.preview {grid-column:1/-1;position:relative;width:100%;min-height:152px;max-height:55svh;overflow:hidden;border-radius:12px;background:#11233f}
+.preview img {width:100%;max-height:55svh;object-fit:contain;display:block}
+.preview span {position:absolute;padding:11px 18px;background:#071831d9;color:#fff;border-radius:28px;font-size:.95rem}
+.preview:enabled:hover span {background:var(--blue)}
 #notice {color:var(--muted);margin-bottom:0}
 #notice:empty {display:none}
 dialog {width:min(90%,480px);max-height:85svh;max-height:85dvh;color:inherit;padding:28px}

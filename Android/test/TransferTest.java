@@ -9,6 +9,19 @@ public class TransferTest {
     }
 
     public static void main(String[] args) throws Exception {
+        check(Transfer.responseSize(200,true,null,42)==42);
+        check(Transfer.responseSize(206,true,"bytes 0-41/42",42)==42);
+        check(Transfer.responseSize(206,true,"bytes 0-41/42",-1)==42);
+        for(String range:new String[]{null,"bytes 0-40/42","bytes 1-41/42","bytes 0-41/*","bytes 0-39/40"}) {
+            try {
+                Transfer.responseSize(206,true,range,42);
+                throw new AssertionError("Partial response accepted: "+range);
+            } catch(IOException expected) { /* do not publish a truncated MP4 */ }
+        }
+        try {
+            Transfer.responseSize(206,false,"bytes 0-41/42",42);
+            throw new AssertionError("Unexpected partial image response accepted");
+        } catch(IOException expected) { /* image handling is unchanged */ }
         String cdn = "https://v-test.douyinvod.com/";
         check(Transfer.allowed(cdn+"path?wm=0",true));
         for (String url:new String[]{"https://127.0.0.1/x","http://v-test.douyinvod.com/a",

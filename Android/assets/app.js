@@ -278,7 +278,10 @@ function enqueue(post, addresses, position, video=false) {
   const filename = 'shiying-' + post.id + '-' + Date.now() + '-' + String(position).padStart(2,'0') + '.' + ext
   const alternatives = addresses.slice(1)
   if (video && post.player) {
-    alternatives.push(post.player, alternateLine(post.player))
+    // A second call on the same line often returns the very same stalled CDN.
+    const alternate = alternateLine(post.player)
+    // Try both lines with a playback-style request, then both as plain GETs.
+    alternatives.push(alternate, post.player, alternate)
   }
   try { return Phone.saveFile(media, filename, alternatives.join('\n')) === 'ok' ? filename : '' }
   catch { return '' }
@@ -309,6 +312,55 @@ function showCommentImages(path, urls) {
     warning:'按网页提供的格式保存，动图可保留动画。图片已有的水印会保留。'
   },current.signal)
 }
+// A static cover cannot open a media connection. Create a player only on a
+// deliberate tap and release it when a video save begins or the result closes.
+function videoPreview(post, media, signal, onError) {
+  const play=el('button')
+  play.type='button'
+  play.className='preview'
+  play.setAttribute('aria-label','播放预览')
+  if(post.cover.length) {
+    const cover=el('img')
+    cover.alt=''
+    cover.src=post.cover[0]
+    cover.onerror=()=>cover.remove()
+    play.append(cover)
+  }
+  play.append(el('span','▶  播放预览'))
+  media.append(play)
+  let player
+  function release() {
+    if(!player) return
+    const v=player
+    player=null
+    v.onerror=null
+    v.pause()
+    v.removeAttribute('src')
+    v.load()
+    v.remove()
+    play.hidden=false
+  }
+  signal.addEventListener('abort',release,{once:true})
+  play.onclick=()=>{
+    if(player || play.disabled || signal.aborted) return
+    const v=el('video')
+    player=v
+    play.hidden=true
+    v.controls=true
+    v.playsInline=true
+    const fail=()=>{
+      if(player!==v) return
+      release()
+      onError()
+    }
+    v.onerror=fail
+    media.append(v)
+    v.src=post.video[0]
+    v.play().catch(fail)
+  }
+  return release
+}
+
 function render(post, signal) {
   const media=$('media'), actions=$('actions'), notice=$('notice')
   media.before(notice)
@@ -327,14 +379,17 @@ function render(post, signal) {
   }
   const show=text=>{if(!signal.aborted)notice.textContent=text}
   let busy=false
+  let releasePreview
   async function saveAll(items) {
     if(busy) return
     busy=true
     const buttons=[...actions.querySelectorAll('button'),...media.querySelectorAll('button'),$('comments')]
     buttons.forEach(b=>{b.disabled=true})
     let done=0, error=''
-    notice.scrollIntoView({block:'nearest'})
     try {
+      show('正在准备保存…')
+      notice.scrollIntoView({block:'nearest'})
+      if(items[0][2]) releasePreview?.()
       for(const [list,index,video] of items) {
         if(signal.aborted) return
         try {
@@ -351,14 +406,9 @@ function render(post, signal) {
   }
   if(post.type==='video'){
     saveButton(actions,'保存无水印视频',[[post.video,0,true]])
-    const v=el('video')
-    v.controls=true
-    v.preload='none'
-    v.playsInline=true
-    if(post.cover.length)v.poster=post.cover[0]
-    v.src=post.video[0]
-    v.onerror=()=>{if(!busy&&!notice.textContent)show('预览暂不可用，保存时将自动重试。')}
-    media.append(v)
+    releasePreview=videoPreview(post,media,signal,()=>{
+      if(!busy) show('预览暂不可用，可直接点「保存无水印视频」。')
+    })
   } else {
     saveButton(actions,'全部存入相册 ('+post.images.length+')',post.images.map((list,i)=>[list,post.positions[i]]))
     if(comments) action(actions,'继续浏览',()=>Phone.openComments(post.path))

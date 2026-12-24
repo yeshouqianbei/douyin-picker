@@ -4,7 +4,7 @@ $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 Set-Location $PSScriptRoot
 $Aapt2=Join-Path $BuildTools 'aapt2.exe'
-$Apk='./build/Shiying-Android-v1.2.0.apk'
+$Apk='./build/Shiying-Android-v1.2.1.apk'
 New-Item -ItemType Directory -Force -Path ./build/classes | Out-Null
 if (!(Test-Path ./build/shiying-key.pk8)) { & ./signkey.ps1 }
 node --check assets/app.js

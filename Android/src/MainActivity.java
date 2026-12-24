@@ -113,6 +113,7 @@ public final class MainActivity extends Activity {
                 if (out==null) throw new Transfer.StorageError();
                 Transfer.copy(in,out,size,Long.MAX_VALUE,report);
             }
+            report.accept("正在写入系统相册…");
             values.clear();
             values.put(MediaStore.MediaColumns.IS_PENDING,0);
             if (resolver.update(row,values,null,null)!=1) throw new Transfer.StorageError();

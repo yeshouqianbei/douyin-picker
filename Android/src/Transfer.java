@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
+import java.util.regex.Matcher;
 
 /** HTTP and stream checks shared by the phone and the JVM smoke test. */
 final class Transfer {
@@ -13,6 +14,7 @@ final class Transfer {
     private static final String PAGE = "https://(?:(?:www\\.)?iesdouyin\\.com/share/(?:video|note)/[0-9]{15,21}/|v\\.douyin\\.com/[a-zA-Z0-9_-]{3,80}/?)";
     static final String PLAYER = "https://aweme\\.snssdk\\.com/aweme/v1/play/\\?video_id=[a-zA-Z0-9_-]{3,128}(?:&ratio=[0-9]{3,4}p)?(?:&line=[0-9]{1,2})?";
     private static final Pattern MARKED = Pattern.compile("(?i)/(playwm|watermark)(/|$)");
+    private static final Pattern WHOLE_RANGE = Pattern.compile("bytes 0-([0-9]{1,18})/([0-9]{1,18})",Pattern.CASE_INSENSITIVE);
     private static final Map<String,String> EXT = new HashMap<>();
     static {
         for (String ext : new String[]{"png","webp","gif","avif"}) EXT.put("image/"+ext,ext);
@@ -41,8 +43,8 @@ final class Transfer {
         HttpURLConnection c = (HttpURLConnection)new URL(url).openConnection();
         c.setInstanceFollowRedirects(false);
         c.setUseCaches(false);
-        c.setConnectTimeout(10000);
-        c.setReadTimeout(20000);
+        c.setConnectTimeout(media ? 6000 : 10000);
+        c.setReadTimeout(media ? 10000 : 20000);
         c.setRequestProperty("User-Agent",AGENT);
         c.setRequestProperty("Accept-Language","zh-CN,zh;q=0.9");
         c.setRequestProperty("Accept-Encoding","identity");
@@ -78,11 +80,13 @@ final class Transfer {
     static void download(String[] choices, boolean video, Destination dest, Consumer<String> report) throws IOException {
         IOException last = new IOException("没有可用的地址");
         for (int i=0;i<choices.length;i++) {
-            if (i>0) report.accept("正在重试（"+(i+1)+"/"+choices.length+"）");
+            if (i>0) report.accept((video ? "正在切换视频线路" : "正在重试")+"（"+(i+1)+"/"+choices.length+"）");
             try {
                 String u = choices[i];
                 if (video && u.matches(PLAYER)) u=read(u,true);
-                fetch(u,video,dest);
+                // The first two routes start at byte zero, independently of
+                // the WebView. Retry both lines without Range if necessary.
+                fetch(u,video,video && i<2,dest);
                 return;
             } catch (StorageError e) { throw e; }
             catch (IOException e) { last=e; }
@@ -90,11 +94,23 @@ final class Transfer {
         throw last;
     }
 
-    private static void fetch(String url,boolean video,Destination dest) throws IOException {
+    static long responseSize(int status,boolean video,String range,long length) throws IOException {
+        if (status==200) return length;
+        if (!video || status!=206) throw new IOException("HTTP "+status);
+        Matcher m=WHOLE_RANGE.matcher(range==null ? "" : range.trim());
+        if (!m.matches()) throw new IOException("文件传输不完整");
+        long total=Long.parseLong(m.group(2));
+        if (Long.parseLong(m.group(1))+1!=total || (length>=0 && length!=total))
+            throw new IOException("文件传输不完整");
+        return total;
+    }
+
+    private static void fetch(String url,boolean video,boolean useRange,Destination dest) throws IOException {
         for (int step=0;step<4;step++) {
             if (!allowed(url,video)) throw new IOException("媒体地址不可用");
             HttpURLConnection c=open(url,true);
             try {
+                if (useRange) c.setRequestProperty("Range","bytes=0-");
                 int status=c.getResponseCode();
                 if (status>=300 && status<400) {
                     String loc=c.getHeaderField("Location");
@@ -102,7 +118,7 @@ final class Transfer {
                     url=new URL(new URL(url),loc).toString();
                     continue;
                 }
-                if (status!=200) throw new IOException("HTTP "+status);
+                long size=responseSize(status,video,c.getHeaderField("Content-Range"),c.getContentLengthLong());
                 String mime=String.valueOf(c.getContentType()).split(";")[0].trim().toLowerCase(Locale.ROOT);
                 if (video && mime.equals("application/octet-stream")) mime="video/mp4";
                 if (!EXT.containsKey(mime) || video!=mime.equals("video/mp4")) throw new IOException("媒体格式不符");
@@ -114,7 +130,7 @@ final class Transfer {
                         in.reset();
                         if (!new String(head,4,4,StandardCharsets.US_ASCII).equals("ftyp")) throw new IOException("无效视频");
                     }
-                    dest.save(mime,EXT.get(mime),in,c.getContentLengthLong());
+                    dest.save(mime,EXT.get(mime),in,size);
                     return;
                 }
             } finally { c.disconnect(); }
@@ -129,7 +145,7 @@ final class Transfer {
             done+=n;
             if (done>limit) throw new IOException("文件过大");
             try { out.write(buf,0,n); } catch(IOException e) { throw new StorageError(); }
-            if (done-last>=262144) {
+            if (last==0 || done-last>=262144) {
                 report.accept(expected>0 ? "保存中 "+(done*100/expected)+"%" : "保存中 "+(done/1024)+" KB");
                 last=done;
             }
