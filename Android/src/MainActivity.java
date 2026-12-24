@@ -12,7 +12,7 @@ import java.util.concurrent.*;
 import java.util.function.Consumer;
 
 public final class MainActivity extends Activity {
-    private Comments comments;
+    private Stickers stickers;
     private static final ExecutorService SAVES = Executors.newFixedThreadPool(2);
     private final ConcurrentMap<String,String> jobs = new ConcurrentHashMap<>();
 
@@ -34,20 +34,23 @@ public final class MainActivity extends Activity {
         FrameLayout root=new FrameLayout(this);
         root.addView(web);
         setContentView(root);
-        comments=new Comments(this,root,web);
+        stickers=new Stickers(this,root,web);
         web.loadUrl("file:///android_asset/index.html");
     }
 
-    @JavascriptInterface public void openComments(String path) {
-        runOnUiThread(() -> { if (!isFinishing() && !isDestroyed()) comments.open(path); });
+    @JavascriptInterface public void openStickers(boolean resume) {
+        runOnUiThread(() -> { if (!isFinishing() && !isDestroyed()) stickers.open(resume); });
+    }
+    @JavascriptInterface public void dropSticker(String url) {
+        runOnUiThread(() -> stickers.drop(url));
     }
     @Override public void onBackPressed() {
-        if (comments.visible()) comments.hide();
+        if (stickers.visible()) stickers.back();
         else super.onBackPressed();
     }
-    @Override protected void onPause() { comments.stop(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); comments.start(); }
-    @Override protected void onDestroy() { comments.destroy(); super.onDestroy(); }
+    @Override protected void onPause() { stickers.pause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); stickers.resume(); }
+    @Override protected void onDestroy() { stickers.destroy(); super.onDestroy(); }
 
     @JavascriptInterface public String sharedText() { return getIntent().getStringExtra(Intent.EXTRA_TEXT); }
     @JavascriptInterface public String pasteText() {

@@ -9,6 +9,14 @@ public class TransferTest {
     }
 
     public static void main(String[] args) throws Exception {
+        for (String head : new String[]{"GIF89a123456","RIFF1234WEBP"}) {
+            byte[] bytes=head.getBytes("US-ASCII");
+            BufferedInputStream in=new BufferedInputStream(new ByteArrayInputStream(bytes));
+            check(Transfer.imageType(in).equals(head.startsWith("GIF")?"image/gif":"image/webp"));
+            ByteArrayOutputStream saved=new ByteArrayOutputStream();
+            Transfer.copy(in,saved,bytes.length,1024,s->{});
+            check(Arrays.equals(bytes,saved.toByteArray()));
+        }
         check(Transfer.responseSize(200,true,null,42)==42);
         check(Transfer.responseSize(206,true,"bytes 0-41/42",42)==42);
         check(Transfer.responseSize(206,true,"bytes 0-41/42",-1)==42);

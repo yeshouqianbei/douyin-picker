@@ -20,7 +20,7 @@ function reset() {
   $('result').hidden = true
   $('submit').disabled = false
   $('submit').querySelector('span').textContent = '提取作品'
-  $('comments').disabled = false
+  $('stickers').disabled = false
   $('media').replaceChildren()
   $('actions').replaceChildren()
   $('notice').textContent = ''
@@ -297,19 +297,19 @@ async function waitForSave(task, show) {
     await new Promise(done=>setTimeout(done,350))
   }
 }
-function showCommentImages(path, urls) {
-  if (!/^(video|note)\/[0-9]{15,21}$/.test(path) || !Array.isArray(urls)) return
+function showStickers(urls) {
+  if (!Array.isArray(urls)) return
   const images = [...new Set(urls)].slice(0,100).filter(u => {
-    const url = parseAddress(u)
-    return safe(url,true) && /\.(douyinpic|douyinstatic|byteimg|zjcdn|ibytedtos)\.com$/.test(url.hostname)
+    const url = typeof u==='string' && u.length<=8192 && parseAddress(u)
+    return safe(url,true) && !url.hash && /\.(douyinpic|douyinstatic|byteimg|zjcdn|ibytedtos)\.com$/.test(url.hostname)
   }).map(u=>[u])
-  if (!images.length) return message('没有可保存的评论图片。')
+  if (!images.length) return message('未找到可保存的表情，请在收藏面板重新选取。')
   reset()
   current = new AbortController()
   render({
-    type:'comments', id:path.split('/')[1], path, images,
+    type:'stickers', id:String(Date.now()), images,
     positions:images.map((_,i)=>i+1), cover:[], caption:'',
-    warning:'按网页提供的格式保存，动图可保留动画。图片已有的水印会保留。'
+    warning:'按网页提供的文件保存，不转换格式。若只看到静态预览，请确认网页是否提供动图。'
   },current.signal)
 }
 // A static cover cannot open a media connection. Create a player only on a
@@ -366,9 +366,9 @@ function render(post, signal) {
   media.before(notice)
   $('warning').textContent=post.warning || ''
   $('warning').hidden=!post.warning
-  const comments=post.type==='comments'
-  media.className=comments?'comments':''
-  $('author').textContent = comments ? '评论区图片 · '+post.images.length : post.author ? '@'+post.author : '提取结果'
+  const stickers=post.type==='stickers'
+  media.className=stickers?'stickers':''
+  $('author').textContent = stickers ? '我的表情包 · '+post.images.length : post.author ? '@'+post.author : '提取结果'
   $('caption').textContent = post.caption
   const action=(area,label,fn)=>{
     const b=el('button', label)
@@ -383,7 +383,7 @@ function render(post, signal) {
   async function saveAll(items) {
     if(busy) return
     busy=true
-    const buttons=[...actions.querySelectorAll('button'),...media.querySelectorAll('button'),$('comments')]
+    const buttons=[...actions.querySelectorAll('button'),...media.querySelectorAll('button'),$('stickers')]
     buttons.forEach(b=>{b.disabled=true})
     let done=0, error=''
     try {
@@ -410,8 +410,8 @@ function render(post, signal) {
       if(!busy) show('预览暂不可用，可直接点「保存无水印视频」。')
     })
   } else {
-    saveButton(actions,'全部存入相册 ('+post.images.length+')',post.images.map((list,i)=>[list,post.positions[i]]))
-    if(comments) action(actions,'继续浏览',()=>Phone.openComments(post.path))
+    action(actions,'全部存入相册 ('+post.images.length+')',()=>saveAll(post.images.map((list,i)=>[list,post.positions[i]])))
+    if(stickers) action(actions,'继续选择',()=>Phone.openStickers(true))
     post.images.forEach((list,i)=>{
       const cell=el('div')
       cell.className='image'
@@ -422,12 +422,26 @@ function render(post, signal) {
       pic.onerror=()=>{if(++attempt<list.length)pic.src=list[attempt]}
       pic.src=list[0]
       cell.append(pic)
-      saveButton(cell,(comments?'保存到相册':'保存图片 '+post.positions[i]),[[list,post.positions[i]]])
+      saveButton(cell,(stickers?'保存到相册':'保存图片 '+post.positions[i]),[[list,post.positions[i]]])
+      if(stickers) {
+        pic.onerror=()=>{pic.alt='无法预览，请重新选取'}
+        action(cell,'移除',()=>{
+          const index=post.images.indexOf(list)
+          if(index<0)return
+          post.images.splice(index,1)
+          post.positions.splice(index,1)
+          cell.remove()
+          $('author').textContent='我的表情包 · '+post.images.length
+          actions.firstChild.textContent='全部存入相册 ('+post.images.length+')'
+          actions.firstChild.disabled=!post.images.length
+          notice.textContent=''
+          Phone.dropSticker(list[0])
+        }).className='drop'
+      }
       media.append(cell)
     })
   }
   if(post.cover.length)saveButton(actions,'保存封面',[[post.cover,0]])
-  if(!comments)action(actions,'评论区取图',()=>Phone.openComments(post.type+'/'+post.id))
   actions.firstChild.className='primary'
   if(post.caption){
     const copy=action(actions,'复制文案',()=>{
@@ -440,26 +454,12 @@ function render(post, signal) {
   $('result').hidden=false
   $('result').scrollIntoView({block:'start',behavior:'smooth'})
 }
-$('comments').onclick=async ()=>{
-  const value=input.value.trim()
-  if(!value){input.focus();return message('请先粘贴含有评论图片的抖音作品链接。')}
-  reset()
+$('stickers').onclick=()=>{
   input.blur()
-  current=new AbortController()
-  const {signal}=current
-  $('comments').disabled=$('submit').disabled=true
-  message('正在打开评论区…')
-  await new Promise(done=>setTimeout(done,70))
-  if(signal.aborted)return
-  try {
-    const post=resolveLink(value)
-    Phone.openComments(post.type+'/'+post.id)
-    message()
-  } catch(err) {
-    message(err instanceof Problem?err.message:'无法打开评论区，请检查网络或重新复制链接。')
-  } finally {
-    $('comments').disabled=$('submit').disabled=false
-  }
+  const player=$('media').querySelector('video')
+  if(player)player.pause()
+  try {Phone.openStickers(false)}
+  catch {message('无法打开我的表情包，请重新启动拾影。')}
 }
 $('form').onsubmit=async e=>{
   e.preventDefault()
@@ -469,7 +469,7 @@ $('form').onsubmit=async e=>{
   input.blur()
   current=new AbortController()
   const {signal}=current
-  $('submit').disabled=$('comments').disabled=true
+  $('submit').disabled=$('stickers').disabled=true
   $('submit').querySelector('span').textContent='提取中…'
   await new Promise(done=>setTimeout(done,90))
   if(signal.aborted)return
@@ -480,7 +480,7 @@ $('form').onsubmit=async e=>{
   }catch(err){
     message(err instanceof Problem ? err.message : '暂时无法连接抖音，请检查手机网络或稍后再试。')
   }finally{
-    $('submit').disabled=$('comments').disabled=false
+    $('submit').disabled=$('stickers').disabled=false
     $('submit').querySelector('span').textContent='提取作品'
   }
 }
