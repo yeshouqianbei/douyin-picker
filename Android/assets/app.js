@@ -20,7 +20,6 @@ function reset() {
   $('result').hidden = true
   $('submit').disabled = false
   $('submit').querySelector('span').textContent = '提取作品'
-  $('stickers').disabled = false
   $('media').replaceChildren()
   $('actions').replaceChildren()
   $('notice').textContent = ''
@@ -297,21 +296,7 @@ async function waitForSave(task, show) {
     await new Promise(done=>setTimeout(done,350))
   }
 }
-function showStickers(urls) {
-  if (!Array.isArray(urls)) return
-  const images = [...new Set(urls)].slice(0,100).filter(u => {
-    const url = typeof u==='string' && u.length<=8192 && parseAddress(u)
-    return safe(url,true) && !url.hash && /\.(douyinpic|douyinstatic|byteimg|zjcdn|ibytedtos)\.com$/.test(url.hostname)
-  }).map(u=>[u])
-  if (!images.length) return message('未找到可保存的表情，请在收藏面板重新选取。')
-  reset()
-  current = new AbortController()
-  render({
-    type:'stickers', id:String(Date.now()), images,
-    positions:images.map((_,i)=>i+1), cover:[], caption:'',
-    warning:'按网页提供的文件保存，不转换格式。若只看到静态预览，请确认网页是否提供动图。'
-  },current.signal)
-}
+
 // A static cover cannot open a media connection. Create a player only on a
 // deliberate tap and release it when a video save begins or the result closes.
 function videoPreview(post, media, signal, onError) {
@@ -366,9 +351,7 @@ function render(post, signal) {
   media.before(notice)
   $('warning').textContent=post.warning || ''
   $('warning').hidden=!post.warning
-  const stickers=post.type==='stickers'
-  media.className=stickers?'stickers':''
-  $('author').textContent = stickers ? '我的表情包 · '+post.images.length : post.author ? '@'+post.author : '提取结果'
+  $('author').textContent = post.author ? '@'+post.author : '提取结果'
   $('caption').textContent = post.caption
   const action=(area,label,fn)=>{
     const b=el('button', label)
@@ -383,7 +366,7 @@ function render(post, signal) {
   async function saveAll(items) {
     if(busy) return
     busy=true
-    const buttons=[...actions.querySelectorAll('button'),...media.querySelectorAll('button'),$('stickers')]
+    const buttons=[...actions.querySelectorAll('button'),...media.querySelectorAll('button')]
     buttons.forEach(b=>{b.disabled=true})
     let done=0, error=''
     try {
@@ -410,8 +393,7 @@ function render(post, signal) {
       if(!busy) show('预览暂不可用，可直接点「保存无水印视频」。')
     })
   } else {
-    action(actions,'全部存入相册 ('+post.images.length+')',()=>saveAll(post.images.map((list,i)=>[list,post.positions[i]])))
-    if(stickers) action(actions,'继续选择',()=>Phone.openStickers(true))
+    saveButton(actions,'全部存入相册 ('+post.images.length+')',post.images.map((list,i)=>[list,post.positions[i]]))
     post.images.forEach((list,i)=>{
       const cell=el('div')
       cell.className='image'
@@ -422,22 +404,7 @@ function render(post, signal) {
       pic.onerror=()=>{if(++attempt<list.length)pic.src=list[attempt]}
       pic.src=list[0]
       cell.append(pic)
-      saveButton(cell,(stickers?'保存到相册':'保存图片 '+post.positions[i]),[[list,post.positions[i]]])
-      if(stickers) {
-        pic.onerror=()=>{pic.alt='无法预览，请重新选取'}
-        action(cell,'移除',()=>{
-          const index=post.images.indexOf(list)
-          if(index<0)return
-          post.images.splice(index,1)
-          post.positions.splice(index,1)
-          cell.remove()
-          $('author').textContent='我的表情包 · '+post.images.length
-          actions.firstChild.textContent='全部存入相册 ('+post.images.length+')'
-          actions.firstChild.disabled=!post.images.length
-          notice.textContent=''
-          Phone.dropSticker(list[0])
-        }).className='drop'
-      }
+      saveButton(cell,'保存图片 '+post.positions[i],[[list,post.positions[i]]])
       media.append(cell)
     })
   }
@@ -454,13 +421,6 @@ function render(post, signal) {
   $('result').hidden=false
   $('result').scrollIntoView({block:'start',behavior:'smooth'})
 }
-$('stickers').onclick=()=>{
-  input.blur()
-  const player=$('media').querySelector('video')
-  if(player)player.pause()
-  try {Phone.openStickers(false)}
-  catch {message('无法打开我的表情包，请重新启动拾影。')}
-}
 $('form').onsubmit=async e=>{
   e.preventDefault()
   reset()
@@ -469,7 +429,7 @@ $('form').onsubmit=async e=>{
   input.blur()
   current=new AbortController()
   const {signal}=current
-  $('submit').disabled=$('stickers').disabled=true
+  $('submit').disabled=true
   $('submit').querySelector('span').textContent='提取中…'
   await new Promise(done=>setTimeout(done,90))
   if(signal.aborted)return
@@ -480,11 +440,11 @@ $('form').onsubmit=async e=>{
   }catch(err){
     message(err instanceof Problem ? err.message : '暂时无法连接抖音，请检查手机网络或稍后再试。')
   }finally{
-    $('submit').disabled=$('stickers').disabled=false
+    $('submit').disabled=false
     $('submit').querySelector('span').textContent='提取作品'
   }
 }
 try{
   const shared=Phone.sharedText()
-  if(shared){input.value=String(shared).slice(0,8192);reset();message('已收到分享内容，点击「提取」开始。')}
+  if(shared){input.value=String(shared).slice(0,8192);reset();message('已收到分享内容，点击「提取作品」开始。')}
 }catch{}

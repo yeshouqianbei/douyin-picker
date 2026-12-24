@@ -6,9 +6,9 @@
 
 | 平台 | 下载文件 | 如何使用 |
 | --- | --- | --- |
-| **Windows** | [Shiying-Windows-v1.1.1.zip](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.1.1/Shiying-Windows-v1.1.1.zip) | 需要 [Node.js](https://nodejs.org/) 22.13 或更高版本。解压后双击 `start-windows.cmd`，在浏览器中使用。 |
-| **Android 稳定版** | [Shiying-Android-v1.2.1.apk](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.2.1/Shiying-Android-v1.2.1.apk) | 适用于 Android 10 及以上。安装 APK 后打开「拾影」，粘贴链接或从系统分享菜单发送给拾影。 |
-| **Android 测试版** | [Shiying-Android-v1.3.0-beta.1.apk](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.3.0-beta.1/Shiying-Android-v1.3.0-beta.1.apk) | 包含「我的表情包」。登录和收藏同步尚未在真机验证。 |
+| **Windows** | [Shiying-Windows-v1.1.1.zip](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.3.0/Shiying-Windows-v1.1.1.zip) | 需要 [Node.js](https://nodejs.org/) 22.13 或更高版本。解压后双击 `start-windows.cmd`，在浏览器中使用。 |
+| **Android** | [Shiying-Android-v1.3.0.apk](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.3.0/Shiying-Android-v1.3.0.apk) | 适用于 Android 10 及以上。安装 APK 后打开「拾影」，粘贴链接或从系统分享菜单发送给拾影。 |
+
 
 图集有缺图时，两端都会标明缺失的序号，并保留其余图片的原始编号。可用封面单独保存。Windows 可将多张图片打包为 ZIP。
 
@@ -19,16 +19,6 @@ Android 直接将视频保存至 Movies，图片和封面保存至 Pictures。�
 请只保存本人创作或获准下载的内容。私密、已删除、限制下载或需要登录的作品可能无法提取。
 
 ## Android
-
-**我的表情包（测试）**　无需作品链接。点「我的表情包」，在抖音官方网页登录与手机相同的账号，进入「消息」，打开对话中的表情面板并切到「收藏」。如有需要先双指放大。
-
-1. 先点底部「选取表情」，看到蓝框后再点选单张或拖框多选。蓝框内的手势由拾影接收，普通浏览模式下点击表情可能直接发送。
-2. 点「查看已选」，预览后逐个保存或全部存入系统相册。「移除」仅取消本次选取，不会改变账号收藏。
-3. 点「继续选择」可返回网页。需要滚动时，点「继续浏览」退出蓝框，再滑动网页。每次最多选 100 张。
-
-拾影仅在你选取时查找对应区域的图片地址。下载按网页提供的文件原样保存，不截图、不录屏、不转码。无法确认网页提供的文件是否与上传原件一致。若网页版未同步收藏、限制登录、只提供静态预览或没有可下载的地址，可能无法取得原始动图。
-
-网页使用独立的 WebView，没有接入拾影的原生下载接口。登录由抖音网页处理，应用不读取账号密码、会话凭据或聊天文字。网页可能在本机保留登录状态，点「清除登录」可清除拾影内的网页 Cookie。
 
 **直接保存视频**　提取作品后点击「保存无水印视频」即可，无需先点播放。点击封面才会加载播放器，保存视频时会停止预览。下载失败会自动切换线路。
 

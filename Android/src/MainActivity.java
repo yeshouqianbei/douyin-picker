@@ -6,13 +6,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.webkit.*;
-import android.widget.FrameLayout;
 import java.io.*;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
 
 public final class MainActivity extends Activity {
-    private Stickers stickers;
     private static final ExecutorService SAVES = Executors.newFixedThreadPool(2);
     private final ConcurrentMap<String,String> jobs = new ConcurrentHashMap<>();
 
@@ -31,26 +29,13 @@ public final class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req) { return true; }
         });
         web.addJavascriptInterface(this,"Phone");
-        FrameLayout root=new FrameLayout(this);
-        root.addView(web);
-        setContentView(root);
-        stickers=new Stickers(this,root,web);
+        // Local UI and public media previews do not need a browser session.
+        CookieManager cookies = CookieManager.getInstance();
+        cookies.setAcceptCookie(false);
+        if (cookies.hasCookies()) cookies.removeAllCookies(done -> cookies.flush());
+        setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }
-
-    @JavascriptInterface public void openStickers(boolean resume) {
-        runOnUiThread(() -> { if (!isFinishing() && !isDestroyed()) stickers.open(resume); });
-    }
-    @JavascriptInterface public void dropSticker(String url) {
-        runOnUiThread(() -> stickers.drop(url));
-    }
-    @Override public void onBackPressed() {
-        if (stickers.visible()) stickers.back();
-        else super.onBackPressed();
-    }
-    @Override protected void onPause() { stickers.pause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); stickers.resume(); }
-    @Override protected void onDestroy() { stickers.destroy(); super.onDestroy(); }
 
     @JavascriptInterface public String sharedText() { return getIntent().getStringExtra(Intent.EXTRA_TEXT); }
     @JavascriptInterface public String pasteText() {

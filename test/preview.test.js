@@ -5,7 +5,7 @@ import test from 'node:test'
 
 const script=readFileSync(new URL('../Android/assets/app.js',import.meta.url),'utf8')
 const url='https://cdn.douyinvod.com/file.mp4'
-function result(status='done') {
+function result(status='done',post={type:'video',video:[url]}) {
   const nodes={}, events=[]
   function node(tag='div'){
     if(tag==='video')events.push('video')
@@ -24,9 +24,21 @@ function result(status='done') {
   }
   const render=runInNewContext(script+'\n;render',{document,Phone,URL})
   const c=new AbortController()
-  render({type:'video',id:'7712345678901234567',video:[url],cover:[],caption:''},c.signal)
+  render({id:'7712345678901234567',cover:[],caption:'',...post},c.signal)
   return {events,save:nodes.actions.firstChild,preview:nodes.media.firstChild,notice:nodes.notice}
 }
+
+test('安卓图集支持单张和全部保存，缺图时保留原编号',async()=>{
+  const a='https://cdn.douyinpic.com/a.jpg', b='https://cdn.douyinpic.com/b.jpg'
+  const {events,save,preview,notice}=result('done',{type:'note',images:[[a],[b]],positions:[2,3]})
+  const single=preview.querySelectorAll('button')[0]
+  assert.equal(single.textContent,'保存图片 2')
+  await single.onclick()
+  assert.deepEqual(events,['save '+a])
+  await save.onclick()
+  assert.deepEqual(events,['save '+a,'save '+a,'save '+b])
+  assert.match(notice.textContent,/2 张图片已保存到系统相册/)
+})
 
 test('安卓无需创建播放器即可保存视频',async()=>{
   const {events,save,notice}=result()

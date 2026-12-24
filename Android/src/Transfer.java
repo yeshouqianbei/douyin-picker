@@ -105,22 +105,6 @@ final class Transfer {
         return total;
     }
 
-    // Some sticker URLs have no suffix and the CDN labels them as binary data.
-    // Inspect the signature without consuming bytes or decoding animation frames.
-    static String imageType(BufferedInputStream in) throws IOException {
-        in.mark(16);
-        byte[] data=new byte[12];
-        new DataInputStream(in).readFully(data);
-        in.reset();
-        String h=new String(data, StandardCharsets.ISO_8859_1);
-        if (h.startsWith("GIF89a") || h.startsWith("GIF87a")) return "image/gif";
-        if (h.startsWith("RIFF") && h.endsWith("WEBP")) return "image/webp";
-        if (h.startsWith("\u0089PNG\r\n\032\n")) return "image/png";
-        if (h.startsWith("\u00ff\u00d8\u00ff")) return "image/jpeg";
-        if (h.endsWith("ftypavif") || h.endsWith("ftypavis")) return "image/avif";
-        throw new IOException("媒体格式不符");
-    }
-
     private static void fetch(String url,boolean video,boolean useRange,Destination dest) throws IOException {
         for (int step=0;step<4;step++) {
             if (!allowed(url,video)) throw new IOException("媒体地址不可用");
@@ -137,10 +121,8 @@ final class Transfer {
                 long size=responseSize(status,video,c.getHeaderField("Content-Range"),c.getContentLengthLong());
                 String mime=String.valueOf(c.getContentType()).split(";")[0].trim().toLowerCase(Locale.ROOT);
                 if (video && mime.equals("application/octet-stream")) mime="video/mp4";
+                if (!EXT.containsKey(mime) || video!=mime.equals("video/mp4")) throw new IOException("媒体格式不符");
                 try (BufferedInputStream in=new BufferedInputStream(c.getInputStream())) {
-                    if (!video && (mime.equals("application/octet-stream") || mime.equals("binary/octet-stream") ||
-                        mime.equals("image/gif") || mime.equals("image/webp"))) mime=imageType(in);
-                    if (!EXT.containsKey(mime) || video!=mime.equals("video/mp4")) throw new IOException("媒体格式不符");
                     if (video) {
                         in.mark(16);
                         byte[] head=new byte[12];
