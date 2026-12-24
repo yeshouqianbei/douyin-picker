@@ -19,7 +19,8 @@ function reset() {
   $('features').hidden = staticPage
   $('result').hidden = true
   $('submit').disabled = false
-  $('submit').querySelector('span').textContent = staticPage ? '如何启用' : '提取'
+  $('submit').querySelector('span').textContent = '提取作品'
+  $('comments').disabled = false
   $('media').replaceChildren()
   $('actions').replaceChildren()
   $('notice').textContent = ''
@@ -240,7 +241,7 @@ function alternateLine(player) {
   line.searchParams.set('line', line.searchParams.get('line') === '1' ? '0' : '1')
   return line.href
 }
-function resolvePost(value) {
+function resolveLink(value) {
   let post = shareLink(value)
   for (let step = 0; post.short && step < 5; step++) {
     const redirect = Phone.readShare(post.short.href)
@@ -248,6 +249,10 @@ function resolvePost(value) {
     post = shareLink(redirect)
   }
   if (!post.id) throw new Problem('未找到作品，请换用完整链接。')
+  return post
+}
+function resolvePost(value) {
+  const post = resolveLink(value)
   const url = 'https://www.iesdouyin.com/share/' + post.type + '/' + post.id + '/'
   const html = Phone.readShare(url)
   if (!html) throw new Problem('无法读取公开内容，请检查网络和作品权限。')
@@ -289,12 +294,29 @@ async function waitForSave(task, show) {
     await new Promise(done=>setTimeout(done,350))
   }
 }
+function showCommentImages(path, urls) {
+  if (!/^(video|note)\/[0-9]{15,21}$/.test(path) || !Array.isArray(urls)) return
+  const images = [...new Set(urls)].slice(0,100).filter(u => {
+    const url = parseAddress(u)
+    return safe(url,true) && /\.(douyinpic|douyinstatic|byteimg|zjcdn|ibytedtos)\.com$/.test(url.hostname)
+  }).map(u=>[u])
+  if (!images.length) return message('没有可保存的评论图片。')
+  reset()
+  current = new AbortController()
+  render({
+    type:'comments', id:path.split('/')[1], path, images,
+    positions:images.map((_,i)=>i+1), cover:[], caption:'',
+    warning:'按网页提供的格式保存，动图可保留动画。图片已有的水印会保留。'
+  },current.signal)
+}
 function render(post, signal) {
   const media=$('media'), actions=$('actions'), notice=$('notice')
   media.before(notice)
   $('warning').textContent=post.warning || ''
   $('warning').hidden=!post.warning
-  $('author').textContent = post.author ? '@'+post.author : '提取结果'
+  const comments=post.type==='comments'
+  media.className=comments?'comments':''
+  $('author').textContent = comments ? '评论区图片 · '+post.images.length : post.author ? '@'+post.author : '提取结果'
   $('caption').textContent = post.caption
   const action=(area,label,fn)=>{
     const b=el('button', label)
@@ -308,7 +330,7 @@ function render(post, signal) {
   async function saveAll(items) {
     if(busy) return
     busy=true
-    const buttons=[...actions.querySelectorAll('button'),...media.querySelectorAll('button')]
+    const buttons=[...actions.querySelectorAll('button'),...media.querySelectorAll('button'),$('comments')]
     buttons.forEach(b=>{b.disabled=true})
     let done=0, error=''
     notice.scrollIntoView({block:'nearest'})
@@ -322,7 +344,7 @@ function render(post, signal) {
         } catch(e) { error=e.message }
       }
       show(error ? '已保存 '+done+' / '+items.length+'，'+error : (items.length>1?done+' 张图片':'文件')+'已保存到系统相册。')
-    } finally { buttons.forEach(b=>{b.disabled=false});busy=false }
+    } finally { if(!signal.aborted) buttons.forEach(b=>{b.disabled=false});busy=false }
   }
   const saveButton=(area,label,items)=>{
     action(area,label,()=>saveAll(items))
@@ -339,6 +361,7 @@ function render(post, signal) {
     media.append(v)
   } else {
     saveButton(actions,'全部存入相册 ('+post.images.length+')',post.images.map((list,i)=>[list,post.positions[i]]))
+    if(comments) action(actions,'继续浏览',()=>Phone.openComments(post.path))
     post.images.forEach((list,i)=>{
       const cell=el('div')
       cell.className='image'
@@ -349,11 +372,12 @@ function render(post, signal) {
       pic.onerror=()=>{if(++attempt<list.length)pic.src=list[attempt]}
       pic.src=list[0]
       cell.append(pic)
-      saveButton(cell,'保存图片 '+post.positions[i],[[list,post.positions[i]]])
+      saveButton(cell,(comments?'保存到相册':'保存图片 '+post.positions[i]),[[list,post.positions[i]]])
       media.append(cell)
     })
   }
   if(post.cover.length)saveButton(actions,'保存封面',[[post.cover,0]])
+  if(!comments)action(actions,'评论区取图',()=>Phone.openComments(post.type+'/'+post.id))
   actions.firstChild.className='primary'
   if(post.caption){
     const copy=action(actions,'复制文案',()=>{
@@ -366,6 +390,27 @@ function render(post, signal) {
   $('result').hidden=false
   $('result').scrollIntoView({block:'start',behavior:'smooth'})
 }
+$('comments').onclick=async ()=>{
+  const value=input.value.trim()
+  if(!value){input.focus();return message('请先粘贴含有评论图片的抖音作品链接。')}
+  reset()
+  input.blur()
+  current=new AbortController()
+  const {signal}=current
+  $('comments').disabled=$('submit').disabled=true
+  message('正在打开评论区…')
+  await new Promise(done=>setTimeout(done,70))
+  if(signal.aborted)return
+  try {
+    const post=resolveLink(value)
+    Phone.openComments(post.type+'/'+post.id)
+    message()
+  } catch(err) {
+    message(err instanceof Problem?err.message:'无法打开评论区，请检查网络或重新复制链接。')
+  } finally {
+    $('comments').disabled=$('submit').disabled=false
+  }
+}
 $('form').onsubmit=async e=>{
   e.preventDefault()
   reset()
@@ -374,7 +419,7 @@ $('form').onsubmit=async e=>{
   input.blur()
   current=new AbortController()
   const {signal}=current
-  $('submit').disabled=true
+  $('submit').disabled=$('comments').disabled=true
   $('submit').querySelector('span').textContent='提取中…'
   await new Promise(done=>setTimeout(done,90))
   if(signal.aborted)return
@@ -385,8 +430,8 @@ $('form').onsubmit=async e=>{
   }catch(err){
     message(err instanceof Problem ? err.message : '暂时无法连接抖音，请检查手机网络或稍后再试。')
   }finally{
-    $('submit').disabled=false
-    $('submit').querySelector('span').textContent='提取'
+    $('submit').disabled=$('comments').disabled=false
+    $('submit').querySelector('span').textContent='提取作品'
   }
 }
 try{

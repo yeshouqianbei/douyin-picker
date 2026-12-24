@@ -38,7 +38,10 @@
       <button type="button" id="clear" aria-label="清空输入" hidden><svg><use href="#x"/></svg></button>
       <button type="button" id="paste"><svg><use href="#clipboard"/></svg>粘贴</button>
     </div>
-    <button class="primary" id="submit"><svg><use href="#spark"/></svg><span>提取</span></button>
+    <div class="modes">
+      <button class="primary" id="submit"><svg><use href="#spark"/></svg><span>提取作品</span></button>
+      <button type="button" id="comments"><svg><use href="#photo"/></svg>评论区取图</button>
+    </div>
   </form>
   
   <p id="message" role="status" hidden></p>
@@ -62,6 +65,9 @@
   <section id="instructions">
     <h3>如何提取作品？</h3>
     <p>在抖音中打开作品，选择「分享」里的「复制链接」，或通过系统分享选择「拾影」。将整段分享文案或链接粘贴到输入框，点击「提取」。</p>
+    <h3>怎样保存评论区的表情包？</h3>
+    <p>粘贴作品链接，点「评论区取图」。等待抖音网页加载，向下滑动或展开回复，再点「查看图片和表情包」。如需大图，可先在网页点开图片并长按选取。</p>
+    <p>只显示网页已加载的内容。网页可能需要登录或限制查看。保存时保留网页提供的图片格式，不添加水印。图片已有的文字和标志会保留。</p>
     <h3>可以保存哪些内容？</h3>
     <p>默认获取无抖音水印的视频。作者加入画面的文字和标志会保留。</p>
     <p>视频和封面可单独保存，图集可逐张或全部保存。完成后打开系统相册查看。视频存入 Movies，图片和封面存入 Pictures。请在应用内查看进度，保存完成前请勿退出。图集缺少图片时，仍可保存其余图片。</p>

@@ -4,15 +4,16 @@ $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 Set-Location $PSScriptRoot
 $Aapt2=Join-Path $BuildTools 'aapt2.exe'
-$Apk='./build/Shiying-Android-v1.1.1.apk'
+$Apk='./build/Shiying-Android-v1.2.0.apk'
 New-Item -ItemType Directory -Force -Path ./build/classes | Out-Null
 if (!(Test-Path ./build/shiying-key.pk8)) { & ./signkey.ps1 }
 node --check assets/app.js
+node --check assets/collect.js
 javac -encoding UTF-8 --release 8 -d build/tests src/Transfer.java test/TransferTest.java
 java -cp build/tests cn.shiying.picker.TransferTest
 & $Aapt2 compile --dir res -o build/res.zip
 & $Aapt2 link --manifest manifest/AndroidManifest.xml -I $AndroidJar -A assets -o build/resources.apk build/res.zip
-javac -encoding UTF-8 --release 8 -classpath $AndroidJar -d build/classes src/Transfer.java src/MainActivity.java
+javac -encoding UTF-8 --release 8 -classpath $AndroidJar -d build/classes src/Transfer.java src/Comments.java src/MainActivity.java
 jar cf build/app.jar -C build/classes .
 java -cp "$BuildTools/lib/d8.jar" com.android.tools.r8.D8 --lib $AndroidJar --min-api 29 --output build build/app.jar
 Copy-Item build/resources.apk build/unsigned.apk -Force

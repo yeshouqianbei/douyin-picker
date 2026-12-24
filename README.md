@@ -7,7 +7,7 @@
 | 平台 | 下载文件 | 如何使用 |
 | --- | --- | --- |
 | **Windows** | [Shiying-Windows-v1.1.1.zip](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.1.1/Shiying-Windows-v1.1.1.zip) | 需要 [Node.js](https://nodejs.org/) 22.13 或更高版本。解压后双击 `start-windows.cmd`，在浏览器中使用。 |
-| **Android** | [Shiying-Android-v1.1.1.apk](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.1.1/Shiying-Android-v1.1.1.apk) | 适用于 Android 10 及以上。安装 APK 后打开「拾影」，粘贴链接或从系统分享菜单发送给拾影。 |
+| **Android** | [Shiying-Android-v1.2.0.apk](https://github.com/yeshouqianbei/douyin-picker/releases/download/v1.2.0/Shiying-Android-v1.2.0.apk) | 适用于 Android 10 及以上。安装 APK 后打开「拾影」，粘贴链接或从系统分享菜单发送给拾影。 |
 
 图集有缺图时，两端都会标明缺失的序号，并保留其余图片的原始编号。可用封面单独保存。Windows 可将多张图片打包为 ZIP。
 
@@ -18,6 +18,8 @@ Android 直接将视频保存至 Movies，图片和封面保存至 Pictures。�
 请只保存本人创作或获准下载的内容。私密、已删除、限制下载或需要登录的作品可能无法提取。
 
 ## Android
+
+**评论区取图**　粘贴抖音作品链接，点击「评论区取图」。等网页加载后，向下滑动或展开回复，再点「查看图片和表情包」，可以单张保存或全部存入相册。只能提取网页已加载的图片，GIF 动图保留动画。网页提供的图片若已有水印，保存时会保留。
 
 安卓应用直接访问抖音的公开分享页，无需电脑开机。仅申请网络权限。已检查 APK 签名、字节码结构和离线样本，尚未进行手机实机安装和联网验证。详见 [Android 源码与构建说明](Android/README.md)。
 

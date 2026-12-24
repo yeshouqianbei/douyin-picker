@@ -6,11 +6,13 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.webkit.*;
+import android.widget.FrameLayout;
 import java.io.*;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
 
 public final class MainActivity extends Activity {
+    private Comments comments;
     private static final ExecutorService SAVES = Executors.newFixedThreadPool(2);
     private final ConcurrentMap<String,String> jobs = new ConcurrentHashMap<>();
 
@@ -29,9 +31,23 @@ public final class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req) { return true; }
         });
         web.addJavascriptInterface(this,"Phone");
-        setContentView(web);
+        FrameLayout root=new FrameLayout(this);
+        root.addView(web);
+        setContentView(root);
+        comments=new Comments(this,root,web);
         web.loadUrl("file:///android_asset/index.html");
     }
+
+    @JavascriptInterface public void openComments(String path) {
+        runOnUiThread(() -> { if (!isFinishing() && !isDestroyed()) comments.open(path); });
+    }
+    @Override public void onBackPressed() {
+        if (comments.visible()) comments.hide();
+        else super.onBackPressed();
+    }
+    @Override protected void onPause() { comments.stop(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); comments.start(); }
+    @Override protected void onDestroy() { comments.destroy(); super.onDestroy(); }
 
     @JavascriptInterface public String sharedText() { return getIntent().getStringExtra(Intent.EXTRA_TEXT); }
     @JavascriptInterface public String pasteText() {
